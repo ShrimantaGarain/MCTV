@@ -1,0 +1,6 @@
+aiohttp>=3.10.0
+qrcode>=8.0
+opencv-python-headless>=4.10.0
+numpy>=1.26.0
+mediapipe>=0.10.14
+certifi>=2024.0.0

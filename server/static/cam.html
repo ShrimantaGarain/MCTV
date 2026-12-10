@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MCTV Pro — Mobile Web Camera</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0E14'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%233B82F6' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%2322C55E'/%3E%3C/svg%3E" />
+  <style>
+    :root { --bg: #090c12; --panel: #131924; --border: #253047; --text: #e6edf7; --muted: #8b9bb4; --red: #ef4444; --green: #22c55e; --accent: #3b82f6; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header { padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .status { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #1c2536; color: var(--muted); }
+    .status.on { background: rgba(34,197,94,0.18); color: #86efac; }
+    .stage { position: relative; flex: 1; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    video { width: 100%; height: 100%; object-fit: cover; max-height: 70vh; }
+    .controls { padding: 14px 16px; background: var(--panel); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input { flex: 1; background: #0b0e14; border: 1px solid var(--border); color: var(--text); padding: 9px 12px; border-radius: 8px; font-size: 14px; }
+    button { flex: 1; min-width: 110px; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--border); background: #1c2536; color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.rec { background: var(--red); border-color: var(--red); color: #fff; }
+    .hint { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>MCTV Mobile Cam</strong>
+    <span class="status" id="connStatus">Disconnected</span>
+  </header>
+
+  <div class="stage">
+    <video id="preview" autoplay playsinline muted></video>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <input id="camName" placeholder="Camera Name (e.g. Living Room Phone)" />
+      <button class="primary" onclick="toggleConnect()" id="startBtn">Connect &amp; Stream</button>
+    </div>
+    <div class="row">
+      <button id="recBtn" onclick="toggleRecord()">● Record to Phone</button>
+      <button onclick="switchCamera()">⇄ Switch Lens</button>
+      <button onclick="toggleTorch()">🔦 Torch</button>
+      <button id="aiBtn" onclick="toggleSmartDetect()">🤖 AI: OFF</button>
+    </div>
+    <div class="hint" id="hintBox">
+      Videos recorded here are saved directly in this phone's browser storage (IndexedDB) and can be played/downloaded from the Admin Panel.
+    </div>
+  </div>
+
+  <script>
+    const deviceId = localStorage.getItem('mctv_id') || ('web-' + Math.random().toString(36).slice(2, 10));
+    localStorage.setItem('mctv_id', deviceId);
+    const savedName = localStorage.getItem('mctv_name') || ('WebCam-' + deviceId.slice(-4));
+    document.getElementById('camName').value = savedName;
+
+    let stream = null;
+    let ws = null;
+    let facing = 'environment';
+    let torchOn = false;
+    let isRecording = false;
+    let smartDetect = false;
+    let manualDisconnect = false;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let frameTimer = null;
+    let db = null;
+
+    // IndexedDB for local phone video storage (inspired by dhruvpandit46/CCTV)
+    function openDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('mctv_recordings', 1);
+        req.onupgradeneeded = () => {
+          const d = req.result;
+          if (!d.objectStoreNames.contains('videos')) {
+            d.createObjectStore('videos', { keyPath: 'name' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveClip(name, blob) {
+      if (!db) db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('videos', 'readwrite');
+        tx.objectStore('videos').put({ name, blob, size: blob.size, modified: Date.now(), mimeType: blob.type || 'video/webm' });
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function listClips() {
+      if (!db) db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('videos', 'readonly');
+        const req = tx.objectStore('videos').getAll();
+        req.onsuccess = () => resolve((req.result || []).map(v => ({ name: v.name, size: v.size, modified: v.modified })));
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function getClip(name) {
+      if (!db) db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('videos', 'readonly');
+        const req = tx.objectStore('videos').get(name);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deleteClip(name) {
+      if (!db) db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('videos', 'readwrite');
+        tx.objectStore('videos').delete(name);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById('hintBox').innerHTML =
+          '<span style="color:#fca5a5">Browser blocked camera on plain HTTP LAN IP. Use the <strong>MCTV Android APK</strong> (no HTTPS needed), or enable <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> for this URL.</span>';
+        throw new Error('getUserMedia unavailable');
+      }
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: true
+      });
+      document.getElementById('preview').srcObject = stream;
+    }
+
+    async function getStorageEstimate() {
+      if (navigator.storage && navigator.storage.estimate) {
+        const est = await navigator.storage.estimate();
+        return { free: Math.max(0, (est.quota || 0) - (est.usage || 0)), total: est.quota || 0 };
+      }
+      return { free: 0, total: 0 };
+    }
+
+    async function sendTelemetry() {
+      if (!ws || ws.readyState !== 1) return;
+      const st = await getStorageEstimate();
+      let bat = -1;
+      if (navigator.getBattery) {
+        try { const b = await navigator.getBattery(); bat = Math.round(b.level * 100); } catch {}
+      }
+      ws.send(JSON.stringify({
+        type: 'telemetry',
+        name: document.getElementById('camName').value.trim() || savedName,
+        cameraFacing: facing === 'environment' ? 'back' : 'front',
+        isRecording,
+        torchOn,
+        battery: bat,
+        storageFree: st.free,
+        storageTotal: st.total,
+        smartDetect
+      }));
+    }
+
+    function connectWs() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${proto}//${location.host}/ws/device`);
+      ws.onopen = async () => {
+        const st = await getStorageEstimate();
+        const badge = document.getElementById('connStatus');
+        badge.textContent = 'Connected';
+        badge.classList.add('on');
+        const name = document.getElementById('camName').value.trim() || savedName;
+        localStorage.setItem('mctv_name', name);
+        ws.send(JSON.stringify({
+          type: 'register',
+          deviceId,
+          authKey: new URLSearchParams(location.search).get('key') || '',
+          name,
+          platform: 'web-cam',
+          cameraFacing: facing === 'environment' ? 'back' : 'front',
+          isRecording,
+          torchOn,
+          storageFree: st.free,
+          storageTotal: st.total,
+          smartDetect
+        }));
+      };
+      ws.onclose = () => {
+        const badge = document.getElementById('connStatus');
+        badge.classList.remove('on');
+        if (manualDisconnect) {
+          badge.textContent = 'Disconnected';
+          return;
+        }
+        badge.textContent = 'Reconnecting...';
+        setTimeout(connectWs, 2500);
+      };
+      ws.onmessage = async (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'command') {
+          const { command, params, requestId } = msg;
+          if (command === 'start_record' && !isRecording) toggleRecord();
+          else if (command === 'stop_record' && isRecording) toggleRecord();
+          else if (command === 'switch_camera') await switchCamera();
+          else if (command === 'toggle_torch') await toggleTorch();
+          else if (command === 'set_smart_detect') {
+            smartDetect = Boolean(params && params.enabled);
+            updateAiBtn();
+            sendTelemetry();
+          } else if (command === 'disconnect') {
+            disconnectAll();
+          }
+          else if (command === 'list_recordings') {
+            const recs = await listClips();
+            ws.send(JSON.stringify({ type: 'recordings_list', requestId, recordings: recs }));
+          } else if (command === 'get_recording') {
+            const clip = await getClip(params.filename);
+            if (!clip) {
+              ws.send(JSON.stringify({ type: 'file_data', requestId, error: 'Not found' }));
+            } else {
+              const reader = new FileReader();
+              reader.onload = () => {
+                const b64 = reader.result.split(',')[1];
+                ws.send(JSON.stringify({ type: 'file_data', requestId, mimeType: clip.mimeType, dataBase64: b64 }));
+              };
+              reader.readAsDataURL(clip.blob);
+            }
+          } else if (command === 'delete_recording') {
+            await deleteClip(params.filename);
+            ws.send(JSON.stringify({ type: 'command_result', requestId, ok: true }));
+          }
+        }
+      };
+    }
+
+    function startFrameLoop() {
+      if (frameTimer) clearInterval(frameTimer);
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const video = document.getElementById('preview');
+      frameTimer = setInterval(() => {
+        if (!ws || ws.readyState !== 1 || video.videoWidth === 0) return;
+        const w = 640;
+        const h = Math.round((video.videoHeight / video.videoWidth) * w) || 360;
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(video, 0, 0, w, h);
+        canvas.toBlob(blob => {
+          if (blob && ws && ws.readyState === 1) ws.send(blob);
+        }, 'image/jpeg', 0.65);
+      }, 150);
+    }
+
+    function toggleRecord() {
+      if (!stream) return;
+      const btn = document.getElementById('recBtn');
+      if (!isRecording) {
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm' });
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          const blob = new Blob(recordedChunks, { type: 'video/webm' });
+          const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+          await saveClip(`MCTV_${ts}.webm`, blob);
+          sendTelemetry();
+        };
+        mediaRecorder.start(1000);
+        isRecording = true;
+        btn.textContent = '■ Stop Recording';
+        btn.classList.add('rec');
+      } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        btn.textContent = '● Record to Phone';
+        btn.classList.remove('rec');
+      }
+      sendTelemetry();
+    }
+
+    async function switchCamera() {
+      facing = facing === 'environment' ? 'user' : 'environment';
+      torchOn = false;
+      await startCamera();
+      sendTelemetry();
+    }
+
+    async function toggleTorch() {
+      if (!stream) return;
+      const track = stream.getVideoTracks()[0];
+      const caps = track.getCapabilities ? track.getCapabilities() : {};
+      if (caps.torch) {
+        torchOn = !torchOn;
+        await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+        sendTelemetry();
+      }
+    }
+
+    function updateAiBtn() {
+      const btn = document.getElementById('aiBtn');
+      btn.textContent = smartDetect ? '🤖 AI: ON' : '🤖 AI: OFF';
+      btn.style.borderColor = smartDetect ? '#10b981' : '';
+      btn.style.color = smartDetect ? '#6ee7b7' : '';
+    }
+
+    function toggleSmartDetect() {
+      smartDetect = !smartDetect;
+      updateAiBtn();
+      sendTelemetry();
+    }
+
+    function disconnectAll() {
+      manualDisconnect = true;
+      if (frameTimer) { clearInterval(frameTimer); frameTimer = null; }
+      if (ws) { ws.close(1000, 'Disconnected'); ws = null; }
+      const btn = document.getElementById('startBtn');
+      btn.textContent = 'Connect & Stream';
+      btn.className = 'primary';
+      const badge = document.getElementById('connStatus');
+      badge.textContent = 'Disconnected';
+      badge.classList.remove('on');
+    }
+
+    async function toggleConnect() {
+      if (ws && ws.readyState === 1) {
+        disconnectAll();
+        return;
+      }
+      manualDisconnect = false;
+      await startCamera();
+      connectWs();
+      startFrameLoop();
+      if (!window._telTimer) window._telTimer = setInterval(sendTelemetry, 5000);
+      const btn = document.getElementById('startBtn');
+      btn.textContent = 'Disconnect';
+      btn.className = 'rec';
+    }
+  </script>
+</body>
+</html>

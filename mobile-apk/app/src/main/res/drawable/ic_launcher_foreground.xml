@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer surveillance shield ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,24a30,30 0,1 1,0 60a30,30 0,1 1,0 -60z"
+        android:strokeColor="#3B82F6"
+        android:strokeWidth="4.5" />
+
+    <!-- Inner camera housing -->
+    <path
+        android:fillColor="#0B111E"
+        android:pathData="M54,32a22,22 0,1 1,0 44a22,22 0,1 1,0 -44z"
+        android:strokeColor="#1E3A8A"
+        android:strokeWidth="2" />
+
+    <!-- Optical lens iris -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M54,41a13,13 0,1 1,0 26a13,13 0,1 1,0 -26z" />
+
+    <!-- Core aperture pupil -->
+    <path
+        android:fillColor="#070A0F"
+        android:pathData="M54,47a7,7 0,1 1,0 14a7,7 0,1 1,0 -14z" />
+
+    <!-- Specular glass glint -->
+    <path
+        android:fillColor="#93C5FD"
+        android:pathData="M48,45a2.8,2.8 0,1 1,0 5.6a2.8,2.8 0,1 1,0 -5.6z" />
+
+    <!-- Live active emerald LED indicator -->
+    <path
+        android:fillColor="#22C55E"
+        android:pathData="M73,31a4.2,4.2 0,1 1,0 8.4a4.2,4.2 0,1 1,0 -8.4z" />
+</vector>

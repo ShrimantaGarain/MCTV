@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MCTV Pro — Surveillance Command Center</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0E14'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%233B82F6' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%2322C55E'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070a0f;
+      --surface: #0e131d;
+      --surface-2: #151c2b;
+      --surface-3: #1c263a;
+      --border: #232f46;
+      --text: #eef3fb;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    header {
+      min-height: 58px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      gap: 10px;
+      flex-wrap: wrap;
+      z-index: 30;
+    }
+    .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .drawer-btn { display: none; padding: 7px 10px; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.2px;
+      white-space: nowrap;
+    }
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.err { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .host-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .host-pill strong { color: var(--text); font-weight: 600; }
+    .grid-switcher { display: flex; gap: 4px; background: var(--surface-2); padding: 3px; border-radius: 9px; border: 1px solid var(--border); }
+    .grid-switcher button { border: none; background: transparent; padding: 5px 9px; font-size: 11.5px; border-radius: 6px; color: var(--muted); }
+    .grid-switcher button.active { background: var(--surface-3); color: var(--text); }
+
+    /* Buttons */
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    button:hover { background: var(--surface-3); border-color: #344566; }
+    button:active { transform: scale(0.97); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.danger { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.38); color: #fca5a5; }
+    button.danger:hover { background: rgba(239,68,68,0.24); }
+    button.recording { background: var(--red); border-color: var(--red); color: #fff; animation: pulse 1.3s infinite; }
+    button.ai-on { background: rgba(16,185,129,0.16); border-color: var(--emerald); color: #6ee7b7; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
+
+    /* App Body */
+    .layout { display: flex; flex: 1; overflow: hidden; position: relative; }
+
+    /* Sidebar */
+    aside {
+      width: 300px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      z-index: 25;
+      transition: transform 0.22s ease;
+    }
+    .aside-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+    .stat-box .num { font-size: 16px; font-weight: 700; }
+    .stat-box .lbl { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+    .aside-header {
+      padding: 10px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .device-list { flex: 1; overflow-y: auto; padding: 0 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .device-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .device-card:hover { border-color: #3a4c6e; }
+    .device-card.selected { border-color: var(--accent); background: rgba(59,130,246,0.09); }
+    .device-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+    .device-name { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .badge-row { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+    .badge { font-size: 9.5px; padding: 2px 6px; border-radius: 4px; background: var(--surface-3); color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .badge.rec { background: rgba(239,68,68,0.2); color: #f87171; }
+    .badge.ai { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .device-meta { font-size: 11.5px; color: var(--muted); display: flex; flex-direction: column; gap: 5px; }
+    .bar-bg { height: 5px; background: #090d14; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.3s; }
+    .remove-btn { padding: 2px 6px; font-size: 10px; border-radius: 5px; }
+
+    /* Main Grid */
+    main { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); align-items: start; }
+    .grid.cols-1 { grid-template-columns: 1fr; }
+    .grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+
+    .cam-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+    }
+    .cam-tile.focused { border-color: var(--accent); }
+    .cam-stage {
+      position: relative;
+      background: #030508;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .cam-stage.portrait { aspect-ratio: 9 / 16; max-height: 540px; width: 100%; }
+    .cam-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.15s ease;
+    }
+    .cam-stage img.fit { object-fit: contain; }
+    .cam-placeholder { color: var(--muted); font-size: 13px; text-align: center; padding: 16px; }
+
+    .hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-right { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+    .hud-pill {
+      background: rgba(7, 10, 15, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .fs-btn { padding: 4px 8px; font-size: 12px; background: rgba(7,10,15,0.78); border-color: rgba(255,255,255,0.15); border-radius: 7px; }
+    .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse 1s infinite; }
+
+    .cam-controls {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .more-row {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      align-items: center;
+      justify-content: space-between;
+    }
+    .more-row.open { display: flex; }
+    select {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      flex: 1;
+      min-height: 300px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--muted);
+      gap: 12px;
+      padding: 32px 20px;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      background: rgba(14, 19, 29, 0.55);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.76);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 920px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.65);
+    }
+    .modal-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      gap: 10px;
+    }
+    .modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .pair-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .pair-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+    .qr-box { background: #fff; padding: 10px; border-radius: 10px; width: 168px; height: 168px; display: flex; align-items: center; justify-content: center; }
+    .qr-box img { width: 100%; height: 100%; }
+    code { background: #070a0f; border: 1px solid var(--border); padding: 6px 10px; border-radius: 7px; font-size: 12px; color: #93c5fd; word-break: break-all; }
+
+    .recordings-layout { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
+    .rec-list { display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow-y: auto; }
+    .rec-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .rec-info { font-size: 12.5px; min-width: 0; }
+    .rec-info .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    video { width: 100%; border-radius: 10px; background: #000; max-height: 360px; }
+
+    .events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+    .event-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; cursor: pointer; transition: border-color 0.15s; }
+    .event-card:hover { border-color: var(--accent); }
+    .event-card img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: #000; }
+    .event-body { padding: 8px 10px; font-size: 12px; }
+    .event-body .label { font-weight: 600; color: #6ee7b7; }
+    .event-body .meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: 0.2s ease;
+      z-index: 80;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 20;
+    }
+
+    /* Tablet & Mobile Responsive */
+    @media (max-width: 960px) {
+      .drawer-btn { display: inline-flex; }
+      .grid-switcher { display: none; }
+      aside {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        transform: translateX(-100%);
+        box-shadow: 16px 0 40px rgba(0,0,0,0.6);
+      }
+      aside.open { transform: translateX(0); }
+      .drawer-backdrop.open { display: block; }
+      .recordings-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      header { padding: 8px 10px; }
+      .host-pill { display: none; }
+      main { padding: 10px; }
+      .grid { grid-template-columns: 1fr !important; gap: 12px; }
+      button { padding: 8px 10px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-group">
+      <button class="drawer-btn" onclick="toggleDrawer()">☰</button>
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2">
+            <path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>
+          </svg>
+        </div>
+        <span>MCTV Pro</span>
+      </div>
+      <div class="conn-pill"><span class="dot" id="wsDot"></span><span id="wsLabel">Connecting</span></div>
+    </div>
+
+    <div class="header-actions">
+      <div class="host-pill">Host: <strong id="serverAddr">-</strong></div>
+      <div class="grid-switcher">
+        <button id="g-auto" class="active" onclick="setGrid('auto')">Auto</button>
+        <button id="g-1" onclick="setGrid('cols-1')">1×1</button>
+        <button id="g-2" onclick="setGrid('cols-2')">2×2</button>
+        <button id="g-3" onclick="setGrid('cols-3')">3×3</button>
+      </div>
+      <button onclick="openEventsModal()">🤖 Events (<span id="evCount">0</span>)</button>
+      <button class="primary" onclick="openPairModal()">+ Connect</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+    <aside id="sidebar">
+      <div class="aside-stats">
+        <div class="stat-box"><div class="num" id="statOnline" style="color:var(--green)">0</div><div class="lbl">Online</div></div>
+        <div class="stat-box"><div class="num" id="statRec" style="color:var(--red)">0</div><div class="lbl">Recording</div></div>
+        <div class="stat-box"><div class="num" id="statAi" style="color:var(--emerald)">0</div><div class="lbl">AI Active</div></div>
+      </div>
+      <div class="aside-header">
+        <span>Devices</span>
+        <button style="padding:3px 8px;font-size:11px" onclick="fetchDevices()">Refresh</button>
+      </div>
+      <div class="device-list" id="deviceList"></div>
+    </aside>
+
+    <main>
+      <div class="grid" id="camGrid"></div>
+      <div class="empty-state" id="emptyState">
+        <h3 style="color:var(--text)">No Cameras Connected</h3>
+        <p style="max-width:420px;line-height:1.5;font-size:13.5px">
+          Open <strong>MCTV Pro</strong> on any Android device on the same network (tap <strong>Find</strong> or <strong>QR</strong>), or open the browser camera mode.
+        </p>
+        <button class="primary" onclick="openPairModal()">Pair a Camera</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Connect Phone Modal -->
+  <div class="modal-backdrop" id="pairModal">
+    <div class="modal" style="max-width:660px">
+      <div class="modal-header">
+        <span>Pair Mobile Camera</span>
+        <button onclick="closeModal('pairModal')">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="pair-grid">
+          <div class="pair-card">
+            <strong>MCTV Pro App (Android)</strong>
+            <div class="qr-box"><img id="qrApk" alt="APK QR" /></div>
+            <p style="font-size:12px;color:var(--muted)">Scan with the <strong>QR</strong> button in the MCTV app, or connect with key:</p>
+            <code id="apkAddr">-</code>
+            <div style="font-size:11.5px;color:var(--muted)">Pairing Key: <strong id="pairKeyBadge" style="color:#6ee7b7">-</strong></div>
+            <a href="/api/apk/MCTV.apk" download="MCTV.apk" style="color:#93c5fd;font-size:12px;text-decoration:none">⬇ Download MCTV.apk</a>
+          </div>
+          <div class="pair-card">
+            <strong>Browser Camera Mode</strong>
+            <div class="qr-box"><img id="qrWeb" alt="Web Cam QR" /></div>
+            <p style="font-size:12px;color:var(--muted)">Or open this URL in a phone browser:</p>
+            <code id="webAddr">-</code>
+          </div>
+          <div class="pair-card">
+            <strong>Admin QR Login (Phone / Tablet)</strong>
+            <div class="qr-box"><img id="qrAdmin" alt="Admin Login QR" /></div>
+            <p style="font-size:12px;color:var(--muted)">Scan in <strong>Admin Panel → QR</strong> (or any phone camera) to open Admin logged in:</p>
+            <code id="adminLoginAddr">-</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phone Storage Vault Modal -->
+  <div class="modal-backdrop" id="storageModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="storageTitle">Storage Vault</span>
+        <div style="display:flex;gap:8px">
+          <button onclick="refreshRecordings()">Refresh</button>
+          <button onclick="closeModal('storageModal')">Close</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="recordings-layout">
+          <div>
+            <video id="vaultPlayer" controls playsinline></video>
+            <div id="nowPlaying" style="font-size:12px;color:var(--muted);margin-top:8px">Select a completed clip to play from the phone's storage.</div>
+          </div>
+          <div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:8px" id="storageSummary">Loading...</div>
+            <div class="rec-list" id="recList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Events Modal -->
+  <div class="modal-backdrop" id="eventsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>AI Detected Events</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select id="eventFilter" onchange="renderEvents()"><option value="">All Cameras</option></select>
+          <button class="danger" onclick="clearEvents()">Clear</button>
+          <button onclick="closeModal('eventsModal')">Close</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="events-grid" id="eventsGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let devices = [];
+    let aiEvents = [];
+    let selectedDeviceId = null;
+    let activeVaultDeviceId = null;
+    let ws = null;
+    let gridMode = localStorage.getItem('mctv_grid') || 'auto';
+    const frameUrls = new Map();
+    const recStartTimes = new Map();
+    const openMoreMenus = new Set();
+    const camTransforms = JSON.parse(localStorage.getItem('mctv_transforms') || '{}');
+
+    function showToast(text) {
+      const el = document.getElementById('toast');
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function toggleDrawer(force) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('drawerBackdrop');
+      const open = force !== undefined ? force : !sb.classList.contains('open');
+      sb.classList.toggle('open', open);
+      bd.classList.toggle('open', open);
+    }
+
+    function fmtBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(1024));
+      return (bytes / Math.pow(1024, i)).toFixed(i > 1 ? 2 : 0) + ' ' + units[i];
+    }
+
+    function fmtElapsed(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function setGrid(mode) {
+      gridMode = mode;
+      localStorage.setItem('mctv_grid', mode);
+      document.getElementById('camGrid').className = 'grid ' + (mode === 'auto' ? '' : mode);
+      document.querySelectorAll('.grid-switcher button').forEach(b => b.classList.remove('active'));
+      const activeId = mode === 'auto' ? 'g-auto' : 'g-' + mode.split('-')[1];
+      document.getElementById(activeId)?.classList.add('active');
+    }
+
+    function getTransform(id) {
+      return camTransforms[id] || { rot: 0, portrait: false, fit: false };
+    }
+    function rotateCam(id) {
+      const t = getTransform(id);
+      t.rot = (t.rot + 90) % 360;
+      camTransforms[id] = t;
+      localStorage.setItem('mctv_transforms', JSON.stringify(camTransforms));
+      render();
+    }
+    function toggleAspect(id) {
+      const t = getTransform(id);
+      t.portrait = !t.portrait;
+      camTransforms[id] = t;
+      localStorage.setItem('mctv_transforms', JSON.stringify(camTransforms));
+      render();
+    }
+    function toggleFit(id) {
+      const t = getTransform(id);
+      t.fit = !t.fit;
+      camTransforms[id] = t;
+      localStorage.setItem('mctv_transforms', JSON.stringify(camTransforms));
+      render();
+    }
+    function toggleMore(id) {
+      if (openMoreMenus.has(id)) openMoreMenus.delete(id);
+      else openMoreMenus.add(id);
+      document.getElementById('more-' + id)?.classList.toggle('open', openMoreMenus.has(id));
+    }
+    function toggleFullscreen(id) {
+      const stage = document.getElementById('stage-' + id);
+      if (!stage) return;
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else stage.requestFullscreen?.().catch(() => {});
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+      if (id === 'storageModal') {
+        const v = document.getElementById('vaultPlayer');
+        v.pause();
+        v.removeAttribute('src');
+        v.load();
+      }
+    }
+
+    async function loadServerInfo() {
+      try {
+        const res = await fetch('/api/info');
+        const info = await res.json();
+        const hostPort = info.displayHost || ((info.ips[0] || location.hostname) + ':' + info.port);
+        const apkQr = info.apkQr || ('mctv://connect?host=' + (info.ips[0] || location.hostname) + '&port=' + info.port);
+        document.getElementById('serverAddr').textContent = hostPort;
+        document.getElementById('apkAddr').textContent = hostPort;
+        document.getElementById('pairKeyBadge').textContent = info.pairingKey || 'None';
+        document.getElementById('webAddr').textContent = info.camUrl;
+        document.getElementById('qrApk').src = '/api/qr.svg?text=' + encodeURIComponent(apkQr);
+        document.getElementById('qrWeb').src = '/api/qr.svg?text=' + encodeURIComponent(info.camUrl);
+        if (info.adminQr) {
+          document.getElementById('qrAdmin').src = '/api/qr.svg?text=' + encodeURIComponent(info.adminQr);
+          document.getElementById('adminLoginAddr').textContent = info.adminQr;
+        }
+      } catch {}
+    }
+
+    function openPairModal() {
+      loadServerInfo();
+      document.getElementById('pairModal').classList.add('open');
+    }
+
+    async function fetchDevices() {
+      const res = await fetch('/api/devices');
+      const data = await res.json();
+      devices = data.devices || [];
+      render();
+    }
+
+    async function removeDevice(id, ev) {
+      ev.stopPropagation();
+      await fetch(`/api/devices/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      devices = devices.filter(d => d.deviceId !== id);
+      render();
+      showToast('Removed offline device');
+    }
+
+    async function sendCmd(deviceId, command, params = {}) {
+      const res = await fetch(`/api/devices/${encodeURIComponent(deviceId)}/command`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command, params })
+      });
+      if (res.ok) {
+        const labels = {
+          start_record: 'Recording started',
+          stop_record: 'Recording saved to phone',
+          switch_camera: 'Switched lens',
+          toggle_torch: 'Toggled flashlight',
+          set_smart_detect: params.enabled ? 'AI Detection ON' : 'AI Detection OFF',
+          set_quality: 'Quality: ' + (params.quality || '').toUpperCase(),
+          disconnect: 'Camera disconnected'
+        };
+        if (labels[command]) showToast(labels[command]);
+      }
+    }
+
+    function takeSnapshot(deviceId, name) {
+      const a = document.createElement('a');
+      a.href = `/api/devices/${encodeURIComponent(deviceId)}/snapshot.jpg?t=${Date.now()}`;
+      a.download = `${name || deviceId}-${Date.now()}.jpg`;
+      a.click();
+      showToast('Snapshot saved');
+    }
+
+    async function openStorageVault(deviceId) {
+      activeVaultDeviceId = deviceId;
+      const dev = devices.find(d => d.deviceId === deviceId);
+      document.getElementById('storageTitle').textContent = `Storage Vault — ${dev ? dev.name : deviceId}`;
+      document.getElementById('storageSummary').textContent = dev && dev.storageTotal > 0
+        ? `Free on phone: ${fmtBytes(dev.storageFree)} / ${fmtBytes(dev.storageTotal)}`
+        : 'Fetching clips from phone storage...';
+      document.getElementById('storageModal').classList.add('open');
+      await refreshRecordings();
+    }
+
+    async function refreshRecordings() {
+      if (!activeVaultDeviceId) return;
+      const listEl = document.getElementById('recList');
+      listEl.innerHTML = '<div style="color:var(--muted);font-size:12px">Loading clips from phone...</div>';
+      try {
+        const res = await fetch(`/api/devices/${encodeURIComponent(activeVaultDeviceId)}/recordings`);
+        const data = await res.json();
+        const recs = data.recordings || [];
+        if (!recs.length) {
+          listEl.innerHTML = '<div style="color:var(--muted);font-size:12px">No clips saved on this phone yet.</div>';
+          return;
+        }
+        listEl.innerHTML = recs.map(r => `
+          <div class="rec-item">
+            <div class="rec-info">
+              <div style="font-weight:600">${escapeHtml(r.name)} ${r.recording ? '<span class="badge rec">RECORDING</span>' : ''}</div>
+              <div class="sub">${fmtBytes(r.size)} ${r.modified ? '• ' + new Date(r.modified).toLocaleString() : ''}</div>
+            </div>
+            <div style="display:flex;gap:5px">
+              ${r.recording
+                ? '<span style="font-size:11px;color:var(--muted)">Stop rec to play</span>'
+                : `<button class="primary" onclick="playRecording('${encodeURIComponent(r.name)}', '${escapeHtml(r.name)}')">Play</button>
+                   <button onclick="downloadRecording('${encodeURIComponent(r.name)}')">Save</button>
+                   <button class="danger" onclick="deleteRecording('${encodeURIComponent(r.name)}')">Del</button>`}
+            </div>
+          </div>
+        `).join('');
+      } catch {
+        listEl.innerHTML = '<div style="color:#f87171;font-size:12px">Failed to load clips from phone.</div>';
+      }
+    }
+
+    function playRecording(encodedName, rawName) {
+      const player = document.getElementById('vaultPlayer');
+      const status = document.getElementById('nowPlaying');
+      status.textContent = `Loading ${rawName}...`;
+      player.onerror = () => { status.textContent = `Could not stream ${rawName} inline — use Save to download.`; };
+      player.onplaying = () => { status.textContent = `Playing: ${rawName}`; };
+      player.src = `/api/devices/${encodeURIComponent(activeVaultDeviceId)}/recordings/${encodedName}`;
+      player.play().catch(() => {});
+    }
+
+    function downloadRecording(encodedName) {
+      const a = document.createElement('a');
+      a.href = `/api/devices/${encodeURIComponent(activeVaultDeviceId)}/recordings/${encodedName}?download=1`;
+      a.click();
+    }
+
+    async function deleteRecording(encodedName) {
+      if (!confirm('Delete this recording from phone storage?')) return;
+      await fetch(`/api/devices/${encodeURIComponent(activeVaultDeviceId)}/recordings/${encodedName}`, { method: 'DELETE' });
+      showToast('Clip deleted');
+      await refreshRecordings();
+    }
+
+    async function loadEvents() {
+      const res = await fetch('/api/events');
+      const data = await res.json();
+      aiEvents = data.events || [];
+      renderEvents();
+    }
+
+    function openEventsModal() {
+      loadEvents();
+      document.getElementById('eventsModal').classList.add('open');
+    }
+
+    async function clearEvents() {
+      await fetch('/api/events', { method: 'DELETE' });
+      aiEvents = [];
+      renderEvents();
+      showToast('AI events cleared');
+    }
+
+    function renderEvents() {
+      document.getElementById('evCount').textContent = aiEvents.length;
+      const filterEl = document.getElementById('eventFilter');
+      if (filterEl) {
+        const cur = filterEl.value;
+        const names = [...new Set(aiEvents.map(e => e.deviceName))];
+        filterEl.innerHTML = '<option value="">All Cameras</option>' +
+          names.map(n => `<option value="${escapeHtml(n)}" ${cur === n ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
+      }
+      const grid = document.getElementById('eventsGrid');
+      if (!grid) return;
+      const chosen = filterEl ? filterEl.value : '';
+      const filtered = chosen ? aiEvents.filter(e => e.deviceName === chosen) : aiEvents;
+      if (!filtered.length) {
+        grid.innerHTML = '<div style="color:var(--muted);font-size:12.5px">No AI events yet. Enable <strong>🤖 AI</strong> on any camera to auto-capture activity.</div>';
+        return;
+      }
+      grid.innerHTML = filtered.map(ev => `
+        <div class="event-card" onclick="window.open('${ev.imageUrl}', '_blank')">
+          <img src="${ev.imageUrl}" alt="AI Snapshot" loading="lazy" />
+          <div class="event-body">
+            <div class="label">${escapeHtml(ev.summary)}</div>
+            <div class="meta">${escapeHtml(ev.deviceName)} • ${new Date(ev.timestamp).toLocaleTimeString()}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function selectCamera(id) {
+      selectedDeviceId = id;
+      toggleDrawer(false);
+      render();
+      document.querySelector(`.cam-tile[data-id="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function render() {
+      const onlineDevices = devices.filter(d => d.online);
+      const recCount = onlineDevices.filter(d => d.isRecording).length;
+      const aiCount = onlineDevices.filter(d => d.smartDetect).length;
+
+      document.getElementById('statOnline').textContent = onlineDevices.length;
+      document.getElementById('statRec').textContent = recCount;
+      document.getElementById('statAi').textContent = aiCount;
+
+      devices.forEach(d => {
+        if (d.isRecording && !recStartTimes.has(d.deviceId)) recStartTimes.set(d.deviceId, Date.now());
+        if (!d.isRecording) recStartTimes.delete(d.deviceId);
+      });
+
+      const listEl = document.getElementById('deviceList');
+      listEl.innerHTML = devices.map(d => {
+        const usedPct = d.storageTotal > 0 ? Math.min(100, Math.round(((d.storageTotal - d.storageFree) / d.storageTotal) * 100)) : 0;
+        return `
+          <div class="device-card ${selectedDeviceId === d.deviceId ? 'selected' : ''}" onclick="selectCamera('${d.deviceId}')">
+            <div class="device-top">
+              <div class="device-name">
+                <span class="dot ${d.online ? 'live' : ''}"></span>
+                <span>${escapeHtml(d.name)}</span>
+              </div>
+              <div class="badge-row">
+                ${d.smartDetect ? '<span class="badge ai">AI</span>' : ''}
+                ${d.isRecording ? '<span class="badge rec">REC</span>' : ''}
+                <span class="badge">${escapeHtml(d.platform)}</span>
+                ${!d.online ? `<button class="danger remove-btn" onclick="removeDevice('${d.deviceId}', event)">✕</button>` : ''}
+              </div>
+            </div>
+            <div class="device-meta">
+              <div>${escapeHtml(d.remoteIp)} • Bat: ${d.battery >= 0 ? d.battery + '%' : 'N/A'}</div>
+              <div>Free: ${d.storageTotal > 0 ? fmtBytes(d.storageFree) + ' / ' + fmtBytes(d.storageTotal) : 'N/A'}</div>
+              ${d.storageTotal > 0 ? `<div class="bar-bg"><div class="bar-fill" style="width:${usedPct}%"></div></div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const gridEl = document.getElementById('camGrid');
+      const emptyEl = document.getElementById('emptyState');
+      if (!onlineDevices.length) {
+        gridEl.innerHTML = '';
+        emptyEl.style.display = 'flex';
+        return;
+      }
+      emptyEl.style.display = 'none';
+
+      gridEl.innerHTML = onlineDevices.map(d => {
+        const imgUrl = frameUrls.get(d.deviceId) || '';
+        const tr = getTransform(d.deviceId);
+        const scale = (tr.rot === 90 || tr.rot === 270) ? (tr.fit ? 1.33 : 1.78) : 1;
+        const rotStyle = tr.rot ? `transform: rotate(${tr.rot}deg) scale(${scale});` : '';
+        const qLabel = d.quality === 'high' ? '1080p' : (d.quality === 'low' ? '480p' : '720p');
+        const elapsed = d.isRecording && recStartTimes.has(d.deviceId) ? ' ' + fmtElapsed(Date.now() - recStartTimes.get(d.deviceId)) : '';
+        const moreOpen = openMoreMenus.has(d.deviceId);
+        return `
+          <div class="cam-tile ${selectedDeviceId === d.deviceId ? 'focused' : ''}" data-id="${d.deviceId}">
+            <div class="cam-stage ${tr.portrait ? 'portrait' : ''}" id="stage-${d.deviceId}">
+              <img id="img-${d.deviceId}" class="${tr.fit ? 'fit' : ''}" src="${imgUrl}" style="display:${imgUrl ? 'block' : 'none'};${rotStyle}" alt="${escapeHtml(d.name)}" />
+              <div class="cam-placeholder" id="ph-${d.deviceId}" style="display:${imgUrl ? 'none' : 'block'}">Connecting video stream from ${escapeHtml(d.name)}...</div>
+              <div class="hud-top">
+                <div class="hud-pill">
+                  ${d.isRecording ? `<span class="rec-dot"></span> <span id="rec-timer-${d.deviceId}">REC${elapsed}</span>` : '<span style="color:var(--green)">●</span> LIVE'}
+                  <span>• ${escapeHtml(d.name)}</span>
+                  ${d.smartDetect ? '<span class="badge ai">AI</span>' : ''}
+                </div>
+                <div class="hud-right">
+                  <div class="hud-pill">${qLabel}${d.battery >= 0 ? ' • ' + d.battery + '% 🔋' : ''}</div>
+                  <button class="fs-btn" title="Fullscreen" onclick="toggleFullscreen('${d.deviceId}')">⛶</button>
+                </div>
+              </div>
+            </div>
+            <div class="cam-controls">
+              <div class="controls-row">
+                <div class="btn-group">
+                  <button class="${d.isRecording ? 'recording' : 'primary'}" onclick="sendCmd('${d.deviceId}', '${d.isRecording ? 'stop_record' : 'start_record'}')">
+                    ${d.isRecording ? '■ Stop' : '● Record'}
+                  </button>
+                  <button onclick="sendCmd('${d.deviceId}', 'switch_camera')">⇄ ${escapeHtml(d.cameraFacing)}</button>
+                  <button onclick="sendCmd('${d.deviceId}', 'toggle_torch')">🔦 ${d.torchOn ? 'On' : 'Off'}</button>
+                  <button class="${d.smartDetect ? 'ai-on' : ''}" onclick="sendCmd('${d.deviceId}', 'set_smart_detect', {enabled: ${!d.smartDetect}})">
+                    🤖 ${d.smartDetect ? 'AI On' : 'AI Off'}
+                  </button>
+                </div>
+                <div class="btn-group">
+                  <button onclick="openStorageVault('${d.deviceId}')">📁 Vault</button>
+                  <button onclick="toggleMore('${d.deviceId}')">⋯</button>
+                </div>
+              </div>
+              <div class="more-row ${moreOpen ? 'open' : ''}" id="more-${d.deviceId}">
+                <div class="btn-group">
+                  <button onclick="rotateCam('${d.deviceId}')">↻ ${tr.rot}°</button>
+                  <button onclick="toggleAspect('${d.deviceId}')">${tr.portrait ? '▭ 16:9' : '▯ 9:16'}</button>
+                  <button onclick="toggleFit('${d.deviceId}')">${tr.fit ? '⤢ Fill' : '⤡ Fit'}</button>
+                  <select onchange="sendCmd('${d.deviceId}', 'set_quality', {quality: this.value})">
+                    <option value="low" ${d.quality === 'low' ? 'selected' : ''}>480p (3-Day)</option>
+                    <option value="medium" ${!d.quality || d.quality === 'medium' ? 'selected' : ''}>720p</option>
+                    <option value="high" ${d.quality === 'high' ? 'selected' : ''}>1080p</option>
+                  </select>
+                  <button onclick="takeSnapshot('${d.deviceId}', '${escapeHtml(d.name)}')">📷 Snap</button>
+                </div>
+                <button class="danger" onclick="sendCmd('${d.deviceId}', 'disconnect')">⏏ Disconnect</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    setInterval(() => {
+      recStartTimes.forEach((start, id) => {
+        const el = document.getElementById('rec-timer-' + id);
+        if (el) el.textContent = 'REC ' + fmtElapsed(Date.now() - start);
+      });
+    }, 1000);
+
+    function connectWs() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${proto}//${location.host}/ws/admin`);
+      ws.binaryType = 'arraybuffer';
+
+      ws.onopen = () => {
+        document.getElementById('wsDot').className = 'dot live';
+        document.getElementById('wsLabel').textContent = 'Live';
+      };
+      ws.onclose = () => {
+        document.getElementById('wsDot').className = 'dot err';
+        document.getElementById('wsLabel').textContent = 'Offline';
+        setTimeout(connectWs, 2000);
+      };
+      ws.onmessage = (ev) => {
+        if (typeof ev.data === 'string') {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'devices') {
+            devices = msg.devices || [];
+            render();
+          } else if (msg.type === 'ai_event') {
+            aiEvents.unshift(msg.event);
+            if (aiEvents.length > 60) aiEvents.pop();
+            renderEvents();
+          } else if (msg.type === 'events_cleared') {
+            aiEvents = [];
+            renderEvents();
+          }
+        } else {
+          const buf = new Uint8Array(ev.data);
+          const idLen = buf[0];
+          const deviceId = new TextDecoder().decode(buf.subarray(1, 1 + idLen));
+          const jpegBlob = new Blob([buf.subarray(1 + idLen)], { type: 'image/jpeg' });
+          const oldUrl = frameUrls.get(deviceId);
+          const newUrl = URL.createObjectURL(jpegBlob);
+          frameUrls.set(deviceId, newUrl);
+          if (oldUrl) URL.revokeObjectURL(oldUrl);
+
+          const img = document.getElementById('img-' + deviceId);
+          const ph = document.getElementById('ph-' + deviceId);
+          if (img) {
+            img.src = newUrl;
+            img.style.display = 'block';
+          }
+          if (ph) ph.style.display = 'none';
+        }
+      };
+    }
+
+    setGrid(gridMode);
+    loadServerInfo();
+    loadEvents();
+    connectWs();
+  </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.env
+server/events/
+server/auth_config.json
+
+# Android / Gradle
+mobile-apk/.gradle/
+mobile-apk/build/
+mobile-apk/app/build/
+mobile-apk/local.properties
+*.iml
+.idea/
+.DS_Store
+Thumbs.db

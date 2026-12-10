@@ -1,0 +1,489 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#070A0F"
+    android:orientation="vertical">
+
+    <!-- Top Brand Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#0E131D"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="MCTV Pro"
+            android:textColor="#EEF3FB"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/updateBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginEnd="6dp"
+            android:backgroundTint="#151C2B"
+            android:minWidth="0dp"
+            android:paddingHorizontal="10dp"
+            android:text="Update"
+            android:textAllCaps="false"
+            android:textColor="#93C5FD"
+            android:textSize="11.5sp" />
+
+        <Button
+            android:id="@+id/settingsBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginEnd="6dp"
+            android:backgroundTint="#151C2B"
+            android:minWidth="0dp"
+            android:paddingHorizontal="10dp"
+            android:text="⚙"
+            android:textAllCaps="false"
+            android:textColor="#EEF3FB"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/statusBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="#151C2B"
+            android:paddingHorizontal="9dp"
+            android:paddingVertical="4dp"
+            android:text="Offline"
+            android:textColor="#8B9BB4"
+            android:textSize="11.5sp" />
+    </LinearLayout>
+
+    <!-- Tab Content Area -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- TAB 1: CAMERA -->
+        <LinearLayout
+            android:id="@+id/cameraTab"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="10dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingBottom="6dp">
+
+                <EditText
+                    android:id="@+id/serverInput"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:background="#0E131D"
+                    android:hint="Server IP:8080 or Cloud URL"
+                    android:inputType="textUri"
+                    android:paddingHorizontal="10dp"
+                    android:singleLine="true"
+                    android:textColor="#EEF3FB"
+                    android:textColorHint="#64748B"
+                    android:textSize="12.5sp" />
+
+                <Button
+                    android:id="@+id/discoverBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="5dp"
+                    android:backgroundTint="#151C2B"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="11dp"
+                    android:text="Find"
+                    android:textAllCaps="false"
+                    android:textColor="#EEF3FB"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/scanQrBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="5dp"
+                    android:backgroundTint="#151C2B"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="11dp"
+                    android:text="QR"
+                    android:textAllCaps="false"
+                    android:textColor="#EEF3FB"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingBottom="8dp">
+
+                <EditText
+                    android:id="@+id/deviceNameInput"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:background="#0E131D"
+                    android:hint="Camera Name"
+                    android:paddingHorizontal="10dp"
+                    android:singleLine="true"
+                    android:textColor="#EEF3FB"
+                    android:textColorHint="#64748B"
+                    android:textSize="12.5sp" />
+
+                <EditText
+                    android:id="@+id/pairingKeyInput"
+                    android:layout_width="105dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="5dp"
+                    android:background="#0E131D"
+                    android:hint="Pairing Key"
+                    android:paddingHorizontal="9dp"
+                    android:singleLine="true"
+                    android:textColor="#EEF3FB"
+                    android:textColorHint="#64748B"
+                    android:textSize="12.5sp" />
+
+                <Button
+                    android:id="@+id/connectBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="6dp"
+                    android:backgroundTint="#3B82F6"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="14dp"
+                    android:text="Connect"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="#000000">
+
+                <androidx.camera.view.PreviewView
+                    android:id="@+id/previewView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <TextView
+                    android:id="@+id/aiOverlayText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|start"
+                    android:layout_margin="10dp"
+                    android:background="#CC070A0F"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="5dp"
+                    android:text="AI: Monitoring..."
+                    android:textColor="#6EE7B7"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/storageInfoText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingVertical="5dp"
+                android:text="Free: Checking..."
+                android:textColor="#8B9BB4"
+                android:textSize="11.5sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingBottom="6dp">
+
+                <Button
+                    android:id="@+id/recordBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#2563EB"
+                    android:maxLines="1"
+                    android:text="● Record"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/switchBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#151C2B"
+                    android:maxLines="1"
+                    android:text="Flip (Back)"
+                    android:textAllCaps="false"
+                    android:textColor="#EEF3FB"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/torchBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#151C2B"
+                    android:maxLines="1"
+                    android:text="Torch: OFF"
+                    android:textAllCaps="false"
+                    android:textColor="#EEF3FB"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/aiBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#151C2B"
+                    android:maxLines="1"
+                    android:text="AI Detect: OFF"
+                    android:textAllCaps="false"
+                    android:textColor="#EEF3FB"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- TAB 2: ADMIN PANEL -->
+        <LinearLayout
+            android:id="@+id/adminTab"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="#0E131D"
+                android:orientation="horizontal"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="6dp">
+
+                <EditText
+                    android:id="@+id/adminUrlInput"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="1"
+                    android:background="#151C2B"
+                    android:hint="http://127.0.0.1:8080/"
+                    android:inputType="textUri"
+                    android:paddingHorizontal="10dp"
+                    android:singleLine="true"
+                    android:textColor="#EEF3FB"
+                    android:textColorHint="#64748B"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/adminGoBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="5dp"
+                    android:backgroundTint="#3B82F6"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="Go"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/adminLocalBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="5dp"
+                    android:backgroundTint="#151C2B"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="Local"
+                    android:textAllCaps="false"
+                    android:textColor="#EEF3FB"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/adminQrBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="5dp"
+                    android:backgroundTint="#151C2B"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="QR"
+                    android:textAllCaps="false"
+                    android:textColor="#6EE7B7"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <WebView
+                android:id="@+id/adminWebView"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="#070A0F" />
+        </LinearLayout>
+
+        <!-- TAB 3: HUB SERVER -->
+        <ScrollView
+            android:id="@+id/serverTab"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="14dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="#0E131D"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Hub Server Status"
+                        android:textColor="#8B9BB4"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/hubUrlText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="6dp"
+                        android:text="Stopped"
+                        android:textColor="#93C5FD"
+                        android:textIsSelectable="true"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/hubCamerasText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="6dp"
+                        android:text="Connected Cameras: 0"
+                        android:textColor="#EEF3FB"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <EditText
+                    android:id="@+id/hubPasswordInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="10dp"
+                    android:background="#0E131D"
+                    android:hint="Optional Admin Password (blank = open)"
+                    android:inputType="textPassword"
+                    android:paddingHorizontal="12dp"
+                    android:singleLine="true"
+                    android:textColor="#EEF3FB"
+                    android:textColorHint="#64748B"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/hubToggleBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="46dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#3B82F6"
+                        android:text="Start Hub Server"
+                        android:textAllCaps="false"
+                        android:textColor="#FFFFFF" />
+
+                    <Button
+                        android:id="@+id/hubConnectLocalBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="46dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#151C2B"
+                        android:text="Use This Phone Cam"
+                        android:textAllCaps="false"
+                        android:textColor="#6EE7B7" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/hubQrImage"
+                    android:layout_width="180dp"
+                    android:layout_height="180dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="16dp"
+                    android:background="#FFFFFF"
+                    android:padding="10dp"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/hubQrSwitchBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="#151C2B"
+                    android:text="Showing: Camera Pair QR (Tap for Admin Login QR)"
+                    android:textAllCaps="false"
+                    android:textColor="#93C5FD"
+                    android:textSize="11.5sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/hubQrHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:paddingTop="8dp"
+                    android:text="Scan this QR from another phone's MCTV app to connect, or open the URL above in any browser."
+                    android:textColor="#8B9BB4"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </ScrollView>
+    </FrameLayout>
+
+    <!-- Bottom Navigation -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomNav"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="#0E131D"
+        app:itemIconTint="@color/bottom_nav_tint"
+        app:itemTextColor="@color/bottom_nav_tint"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/bottom_nav" />
+
+</LinearLayout>
