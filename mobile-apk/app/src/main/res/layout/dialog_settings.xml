@@ -65,10 +65,12 @@
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="Movies/MCTV"
+                    android:maxLines="1"
+                    android:paddingHorizontal="6dp"
+                    android:text="Gallery"
                     android:textAllCaps="false"
                     android:textColor="#EEF3FB"
-                    android:textSize="11.5sp"
+                    android:textSize="12sp"
                     app:backgroundTint="#151C2B"
                     app:cornerRadius="10dp" />
 
@@ -80,10 +82,12 @@
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="App Folder"
+                    android:maxLines="1"
+                    android:paddingHorizontal="6dp"
+                    android:text="App Dir"
                     android:textAllCaps="false"
                     android:textColor="#EEF3FB"
-                    android:textSize="11.5sp"
+                    android:textSize="12sp"
                     app:backgroundTint="#151C2B"
                     app:cornerRadius="10dp" />
 
@@ -95,10 +99,12 @@
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:paddingHorizontal="6dp"
                     android:text="Browse..."
                     android:textAllCaps="false"
                     android:textColor="#93C5FD"
-                    android:textSize="11.5sp"
+                    android:textSize="12sp"
                     app:backgroundTint="#151C2B"
                     app:cornerRadius="10dp" />
             </LinearLayout>
@@ -128,73 +134,48 @@
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/setFps5"
-                    android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_weight="1"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:text="5"
-                    android:textColor="#EEF3FB"
-                    android:textSize="12sp"
-                    app:backgroundTint="#151C2B"
-                    app:cornerRadius="8dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/setFps10"
-                    android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="5dp"
-                    android:layout_weight="1"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:text="10"
-                    android:textColor="#EEF3FB"
-                    android:textSize="12sp"
-                    app:backgroundTint="#151C2B"
-                    app:cornerRadius="8dp" />
-
-                <com.google.android.material.button.MaterialButton
                     android:id="@+id/setFps15"
                     android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="5dp"
+                    android:layout_height="40dp"
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="15"
+                    android:text="15 FPS"
+                    android:textAllCaps="false"
                     android:textColor="#EEF3FB"
                     android:textSize="12sp"
                     app:backgroundTint="#151C2B"
-                    app:cornerRadius="8dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/setFps24"
-                    android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="5dp"
-                    android:layout_weight="1"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:text="24"
-                    android:textColor="#EEF3FB"
-                    android:textSize="12sp"
-                    app:backgroundTint="#151C2B"
-                    app:cornerRadius="8dp" />
+                    app:cornerRadius="10dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/setFps30"
                     android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="5dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="30"
+                    android:text="30 FPS"
+                    android:textAllCaps="false"
                     android:textColor="#EEF3FB"
                     android:textSize="12sp"
                     app:backgroundTint="#151C2B"
-                    app:cornerRadius="8dp" />
+                    app:cornerRadius="10dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/setFps60"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="60 FPS"
+                    android:textAllCaps="false"
+                    android:textColor="#EEF3FB"
+                    android:textSize="12sp"
+                    app:backgroundTint="#151C2B"
+                    app:cornerRadius="10dp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -211,7 +192,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:paddingBottom="8dp"
-                android:text="Video &amp; Stream Quality"
+                android:text="Video Quality (20 GB Phone Capacity)"
                 android:textColor="#EEF3FB"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -224,44 +205,50 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/setQualLow"
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
+                    android:layout_height="52dp"
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="480p (3d)"
+                    android:maxLines="2"
+                    android:paddingHorizontal="6dp"
+                    android:text="480p\n(~3 days)"
                     android:textAllCaps="false"
                     android:textColor="#EEF3FB"
-                    android:textSize="12sp"
+                    android:textSize="11.5sp"
                     app:backgroundTint="#151C2B"
                     app:cornerRadius="10dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/setQualMed"
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
+                    android:layout_height="52dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="720p HD"
+                    android:maxLines="2"
+                    android:paddingHorizontal="6dp"
+                    android:text="720p HD\n(~20 hrs)"
                     android:textAllCaps="false"
                     android:textColor="#EEF3FB"
-                    android:textSize="12sp"
+                    android:textSize="11.5sp"
                     app:backgroundTint="#151C2B"
                     app:cornerRadius="10dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/setQualHigh"
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
+                    android:layout_height="52dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="1080p FHD"
+                    android:maxLines="2"
+                    android:paddingHorizontal="6dp"
+                    android:text="1080p FHD\n(~8.5 hrs)"
                     android:textAllCaps="false"
                     android:textColor="#EEF3FB"
-                    android:textSize="12sp"
+                    android:textSize="11.5sp"
                     app:backgroundTint="#151C2B"
                     app:cornerRadius="10dp" />
             </LinearLayout>

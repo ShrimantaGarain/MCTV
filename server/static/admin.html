@@ -577,6 +577,8 @@
     let activeVaultDeviceId = null;
     let ws = null;
     let gridMode = localStorage.getItem('mctv_grid') || 'auto';
+    let renderedOnlineKey = '';
+    let forceGridRebuild = false;
     let alarmMuted = false;
     let lastAlarmMs = 0;
     let audioCtx = null;
@@ -672,6 +674,7 @@
       t.rot = (t.rot + 90) % 360;
       camTransforms[id] = t;
       localStorage.setItem('mctv_transforms', JSON.stringify(camTransforms));
+      forceGridRebuild = true;
       render();
     }
     function toggleAspect(id) {
@@ -679,6 +682,7 @@
       t.portrait = !t.portrait;
       camTransforms[id] = t;
       localStorage.setItem('mctv_transforms', JSON.stringify(camTransforms));
+      forceGridRebuild = true;
       render();
     }
     function toggleFit(id) {
@@ -686,6 +690,7 @@
       t.fit = !t.fit;
       camTransforms[id] = t;
       localStorage.setItem('mctv_transforms', JSON.stringify(camTransforms));
+      forceGridRebuild = true;
       render();
     }
     function toggleMore(id) {
@@ -984,12 +989,72 @@
       const gridEl = document.getElementById('camGrid');
       const emptyEl = document.getElementById('emptyState');
       if (!onlineDevices.length) {
+        renderedOnlineKey = '';
         gridEl.innerHTML = '';
         emptyEl.style.display = 'flex';
         return;
       }
       emptyEl.style.display = 'none';
 
+      const newKey = onlineDevices.map(d => d.deviceId).join(',');
+      if (!forceGridRebuild && renderedOnlineKey === newKey) {
+        // Update tiles in-place so <img> never unmounts or flashes!
+        onlineDevices.forEach(d => {
+          const qLabel = d.quality === 'high' ? '1080p' : (d.quality === 'low' ? '480p' : '720p');
+          const liveFps = d.fps || 0;
+          const targetFps = d.targetFps || 15;
+          const elapsed = d.isRecording && recStartTimes.has(d.deviceId) ? ' ' + fmtElapsed(Date.now() - recStartTimes.get(d.deviceId)) : '';
+
+          const imgEl = document.getElementById('img-' + d.deviceId);
+          const phEl = document.getElementById('ph-' + d.deviceId);
+          if (d.thermalPaused && imgEl && phEl) {
+            imgEl.style.display = 'none';
+            phEl.style.display = 'block';
+            phEl.innerHTML = `🛑 Thermal Protection Active (${d.batteryTemp.toFixed(1)}°C)<br/>Camera OFF until cooled down.`;
+          }
+
+          const hudLeft = document.getElementById('hud-left-' + d.deviceId);
+          if (hudLeft) {
+            hudLeft.innerHTML = `
+              ${d.thermalPaused ? '<span style="color:#f87171">🛑 THERMAL OFF</span>' : (d.isRecording ? `<span class="rec-dot"></span> <span id="rec-timer-${d.deviceId}">REC${elapsed}</span>` : '<span style="color:var(--green)">●</span> LIVE')}
+              <span>• ${escapeHtml(d.name)}</span>
+              ${d.smartDetect ? '<span class="badge ai">AI</span>' : ''}
+            `;
+          }
+          const hudRight = document.getElementById('hud-right-' + d.deviceId);
+          if (hudRight) {
+            hudRight.innerHTML = `${liveFps} FPS • ${qLabel}${d.battery >= 0 ? ' • ' + d.battery + '% 🔋' : ''}${fmtTemp(d.batteryTemp)}`;
+          }
+          const recBtn = document.getElementById('btn-rec-' + d.deviceId);
+          if (recBtn) {
+            recBtn.className = d.isRecording ? 'recording' : 'primary';
+            recBtn.textContent = d.isRecording ? '■ Stop' : '● Record';
+            recBtn.onclick = () => sendCmd(d.deviceId, d.isRecording ? 'stop_record' : 'start_record');
+          }
+          const flipBtn = document.getElementById('btn-flip-' + d.deviceId);
+          if (flipBtn) flipBtn.textContent = '⇄ ' + d.cameraFacing;
+          const torchBtn = document.getElementById('btn-torch-' + d.deviceId);
+          if (torchBtn) torchBtn.textContent = '🔦 ' + (d.torchOn ? 'On' : 'Off');
+          const aiBtn = document.getElementById('btn-ai-' + d.deviceId);
+          if (aiBtn) {
+            aiBtn.className = d.smartDetect ? 'ai-on' : '';
+            aiBtn.textContent = '🤖 ' + (d.smartDetect ? 'AI On' : 'AI Off');
+            aiBtn.onclick = () => sendCmd(d.deviceId, 'set_smart_detect', { enabled: !d.smartDetect });
+          }
+          [15, 30, 60].forEach(f => {
+            const fb = document.getElementById(`btn-fps-${f}-${d.deviceId}`);
+            if (fb) fb.className = targetFps === f ? 'primary' : '';
+          });
+          const fpsReadout = document.getElementById('fps-readout-' + d.deviceId);
+          if (fpsReadout) fpsReadout.innerHTML = `Live: <strong style="color:var(--text)">${liveFps}</strong>/${targetFps}`;
+          const qualSel = document.getElementById('sel-qual-' + d.deviceId);
+          if (qualSel) qualSel.value = d.quality || 'medium';
+        });
+        return;
+      }
+
+      forceGridRebuild = false;
+      renderedOnlineKey = newKey;
       gridEl.innerHTML = onlineDevices.map(d => {
         const imgUrl = frameUrls.get(d.deviceId) || '';
         const tr = getTransform(d.deviceId);
@@ -1000,8 +1065,8 @@
         const targetFps = d.targetFps || 15;
         const elapsed = d.isRecording && recStartTimes.has(d.deviceId) ? ' ' + fmtElapsed(Date.now() - recStartTimes.get(d.deviceId)) : '';
         const moreOpen = openMoreMenus.has(d.deviceId);
-        const fpsButtons = [5, 10, 15, 24, 30].map(f =>
-          `<button class="${targetFps === f ? 'primary' : ''}" style="padding:4px 8px;font-size:11px" onclick="sendCmd('${d.deviceId}', 'set_fps', {fps: ${f}})">${f}</button>`
+        const fpsButtons = [15, 30, 60].map(f =>
+          `<button id="btn-fps-${f}-${d.deviceId}" class="${targetFps === f ? 'primary' : ''}" style="padding:4px 10px;font-size:11px" onclick="sendCmd('${d.deviceId}', 'set_fps', {fps: ${f}})">${f}</button>`
         ).join('');
         return `
           <div class="cam-tile ${selectedDeviceId === d.deviceId ? 'focused' : ''}" data-id="${d.deviceId}">
@@ -1009,13 +1074,13 @@
               <img id="img-${d.deviceId}" class="${tr.fit ? 'fit' : ''}" decoding="async" src="${imgUrl}" style="display:${(!d.thermalPaused && imgUrl) ? 'block' : 'none'};${rotStyle}" alt="${escapeHtml(d.name)}" />
               <div class="cam-placeholder" id="ph-${d.deviceId}" style="display:${(!d.thermalPaused && imgUrl) ? 'none' : 'block'}">${d.thermalPaused ? `🛑 Thermal Protection Active (${d.batteryTemp.toFixed(1)}°C)<br/>Camera OFF until cooled down.` : `Connecting video stream from ${escapeHtml(d.name)}...`}</div>
               <div class="hud-top">
-                <div class="hud-pill">
+                <div class="hud-pill" id="hud-left-${d.deviceId}">
                   ${d.thermalPaused ? '<span style="color:#f87171">🛑 THERMAL OFF</span>' : (d.isRecording ? `<span class="rec-dot"></span> <span id="rec-timer-${d.deviceId}">REC${elapsed}</span>` : '<span style="color:var(--green)">●</span> LIVE')}
                   <span>• ${escapeHtml(d.name)}</span>
                   ${d.smartDetect ? '<span class="badge ai">AI</span>' : ''}
                 </div>
                 <div class="hud-right">
-                  <div class="hud-pill">${liveFps} FPS • ${qLabel}${d.battery >= 0 ? ' • ' + d.battery + '% 🔋' : ''}${fmtTemp(d.batteryTemp)}</div>
+                  <div class="hud-pill" id="hud-right-${d.deviceId}">${liveFps} FPS • ${qLabel}${d.battery >= 0 ? ' • ' + d.battery + '% 🔋' : ''}${fmtTemp(d.batteryTemp)}</div>
                   <button class="fs-btn" title="Fullscreen" onclick="toggleFullscreen('${d.deviceId}')">⛶</button>
                 </div>
               </div>
@@ -1023,12 +1088,12 @@
             <div class="cam-controls">
               <div class="controls-row">
                 <div class="btn-group">
-                  <button class="${d.isRecording ? 'recording' : 'primary'}" onclick="sendCmd('${d.deviceId}', '${d.isRecording ? 'stop_record' : 'start_record'}')">
+                  <button id="btn-rec-${d.deviceId}" class="${d.isRecording ? 'recording' : 'primary'}" onclick="sendCmd('${d.deviceId}', '${d.isRecording ? 'stop_record' : 'start_record'}')">
                     ${d.isRecording ? '■ Stop' : '● Record'}
                   </button>
-                  <button onclick="sendCmd('${d.deviceId}', 'switch_camera')">⇄ ${escapeHtml(d.cameraFacing)}</button>
-                  <button onclick="sendCmd('${d.deviceId}', 'toggle_torch')">🔦 ${d.torchOn ? 'On' : 'Off'}</button>
-                  <button class="${d.smartDetect ? 'ai-on' : ''}" onclick="sendCmd('${d.deviceId}', 'set_smart_detect', {enabled: ${!d.smartDetect}})">
+                  <button id="btn-flip-${d.deviceId}" onclick="sendCmd('${d.deviceId}', 'switch_camera')">⇄ ${escapeHtml(d.cameraFacing)}</button>
+                  <button id="btn-torch-${d.deviceId}" onclick="sendCmd('${d.deviceId}', 'toggle_torch')">🔦 ${d.torchOn ? 'On' : 'Off'}</button>
+                  <button id="btn-ai-${d.deviceId}" class="${d.smartDetect ? 'ai-on' : ''}" onclick="sendCmd('${d.deviceId}', 'set_smart_detect', {enabled: ${!d.smartDetect}})">
                     🤖 ${d.smartDetect ? 'AI On' : 'AI Off'}
                   </button>
                 </div>
@@ -1042,17 +1107,17 @@
                   <span style="font-size:11px;color:var(--muted);margin-right:2px">FPS:</span>
                   ${fpsButtons}
                 </div>
-                <span style="font-size:11px;color:var(--muted)">Live: <strong style="color:var(--text)">${liveFps}</strong>/${targetFps}</span>
+                <span id="fps-readout-${d.deviceId}" style="font-size:11px;color:var(--muted)">Live: <strong style="color:var(--text)">${liveFps}</strong>/${targetFps}</span>
               </div>
               <div class="more-row ${moreOpen ? 'open' : ''}" id="more-${d.deviceId}">
                 <div class="btn-group">
                   <button onclick="rotateCam('${d.deviceId}')">↻ ${tr.rot}°</button>
                   <button onclick="toggleAspect('${d.deviceId}')">${tr.portrait ? '▭ 16:9' : '▯ 9:16'}</button>
                   <button onclick="toggleFit('${d.deviceId}')">${tr.fit ? '⤢ Fill' : '⤡ Fit'}</button>
-                  <select onchange="sendCmd('${d.deviceId}', 'set_quality', {quality: this.value})">
-                    <option value="low" ${d.quality === 'low' ? 'selected' : ''}>480p (3-Day)</option>
-                    <option value="medium" ${!d.quality || d.quality === 'medium' ? 'selected' : ''}>720p</option>
-                    <option value="high" ${d.quality === 'high' ? 'selected' : ''}>1080p</option>
+                  <select id="sel-qual-${d.deviceId}" onchange="sendCmd('${d.deviceId}', 'set_quality', {quality: this.value})">
+                    <option value="low" ${d.quality === 'low' ? 'selected' : ''}>480p (~3 days / 20GB)</option>
+                    <option value="medium" ${!d.quality || d.quality === 'medium' ? 'selected' : ''}>720p (~20 hrs / 20GB)</option>
+                    <option value="high" ${d.quality === 'high' ? 'selected' : ''}>1080p (~8.5 hrs / 20GB)</option>
                   </select>
                   <button onclick="takeSnapshot('${d.deviceId}', '${escapeHtml(d.name)}')">📷 Snap</button>
                 </div>

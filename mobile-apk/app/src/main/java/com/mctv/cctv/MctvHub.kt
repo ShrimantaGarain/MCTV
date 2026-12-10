@@ -165,7 +165,7 @@ class MctvHub(val httpPort: Int = 8080) {
         if (!dev.online) return JSONObject().put("error", "Device offline")
 
         if (command == "set_fps") {
-            val fpsVal = params.optInt("fps", 15).coerceIn(5, 30)
+            val fpsVal = params.optInt("fps", 15).coerceIn(15, 60)
             dev.targetFps = fpsVal
             dev.ws.send(Frame.Text(JSONObject().apply {
                 put("type", "command")

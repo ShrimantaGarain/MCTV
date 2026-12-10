@@ -225,7 +225,7 @@ class Hub:
             raise web.HTTPNotFound(text=json.dumps({"error": "Device not connected"}), content_type="application/json")
 
         if command == "set_fps":
-            fps_val = max(5, min(30, int((params or {}).get("fps", 15))))
+            fps_val = max(15, min(60, int((params or {}).get("fps", 15))))
             dev.target_fps = fps_val
             await dev.ws.send_str(json.dumps({
                 "type": "command",
@@ -962,6 +962,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="MCTV Mobile CCTV LAN Server")
     parser.add_argument("--host", default="0.0.0.0", help="Bind host (default: 0.0.0.0)")
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8080)), help="HTTP/WS port (default: 8080)")
+    parser.add_argument("--open", action="store_true", help="Open Admin Panel in default browser on startup")
     args = parser.parse_args()
 
     ips = get_lan_ips()
@@ -984,6 +985,11 @@ def main() -> None:
         pass
 
     app = create_app(args.port)
+    if args.open:
+        import threading
+        import webbrowser
+        login_url = f"http://{ips[0]}:{args.port}/login?token={admin_pass}"
+        threading.Timer(1.2, lambda: webbrowser.open(login_url)).start()
     web.run_app(app, host=args.host, port=args.port, print=None)
 
 

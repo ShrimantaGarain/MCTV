@@ -132,7 +132,7 @@ class CctvService : LifecycleService() {
     private var fpsCount = 0
     private var fpsWindowStartMs = 0L
     private val frameIntervalMs: Long
-        get() = (1000L / targetFps.coerceIn(5, 30))
+        get() = (1000L / targetFps.coerceIn(15, 60))
     private var segmentDurationMs = 10 * 60 * 1000L // 10-minute CCTV segments
     private val retentionMs = 3L * 24 * 60 * 60 * 1000L // Auto-delete after 3 days
     private val minFreeBytes = 1_500_000_000L // Keep >= 1.5 GB free on 20 GB phones
@@ -226,7 +226,7 @@ class CctvService : LifecycleService() {
         saveMode = prefs.getString("save_mode", "public_movies") ?: "public_movies"
         saveTreeUri = prefs.getString("save_tree_uri", null)
         qualityMode = prefs.getString("quality", "low") ?: "low"
-        targetFps = prefs.getInt("target_fps", 15).coerceIn(5, 30)
+        targetFps = prefs.getInt("target_fps", 15).coerceIn(15, 60)
         val chunkMin = prefs.getInt("chunk_minutes", 10).coerceIn(1, 60)
         segmentDurationMs = chunkMin * 60 * 1000L
 
@@ -245,7 +245,7 @@ class CctvService : LifecycleService() {
     }
 
     fun setTargetFps(fps: Int) {
-        val clamped = fps.coerceIn(5, 30)
+        val clamped = fps.coerceIn(15, 60)
         targetFps = clamped
         getSharedPreferences("mctv", Context.MODE_PRIVATE).edit().putInt("target_fps", clamped).apply()
         sendTelemetry()
@@ -366,7 +366,7 @@ class CctvService : LifecycleService() {
                     setAnalyzer(cameraExecutor) { image ->
                         val now = System.currentTimeMillis()
                         val ws = webSocket
-                        if (isConnected && ws != null && ws.queueSize() <= 512 * 1024L && now - lastFrameSentMs >= frameIntervalMs) {
+                        if (isConnected && ws != null && ws.queueSize() <= 1024 * 1024L && now - lastFrameSentMs >= frameIntervalMs) {
                             lastFrameSentMs = now
                             val (maxW, jpegQ) = when (qualityMode) {
                                 "high" -> 854 to 78
@@ -616,14 +616,26 @@ class CctvService : LifecycleService() {
 
     fun switchCamera() {
         val wasRecording = isRecording
-        if (wasRecording) {
-            activeRecording?.stop()
-            activeRecording = null
-            isRecording = false
-        }
         useBackCamera = !useBackCamera
         torchOn = false
-        bindCameraUseCases()
+        if (wasRecording) {
+            segmentJob?.cancel()
+            segmentJob = null
+            lifecycleScope.launch {
+                val def = kotlinx.coroutines.CompletableDeferred<Unit>()
+                finalizeDeferred = def
+                activeRecording?.stop()
+                activeRecording = null
+                kotlinx.coroutines.withTimeoutOrNull(3000L) { def.await() }
+                bindCameraUseCases()
+                delay(700)
+                if (isConnected && !thermalPaused) {
+                    startNewSegment()
+                }
+            }
+        } else {
+            bindCameraUseCases()
+        }
         sendTelemetry()
         onStateChanged?.invoke()
     }

@@ -232,11 +232,9 @@ class MainActivity : AppCompatActivity() {
         binding.settingsBtn.setOnClickListener { openSettingsDialog() }
 
         mapOf(
-            binding.fpsBtn5 to 5,
-            binding.fpsBtn10 to 10,
             binding.fpsBtn15 to 15,
-            binding.fpsBtn24 to 24,
-            binding.fpsBtn30 to 30
+            binding.fpsBtn30 to 30,
+            binding.fpsBtn60 to 60
         ).forEach { (btn, fpsVal) ->
             btn.setOnClickListener {
                 cctvService?.setTargetFps(fpsVal)
@@ -412,11 +410,9 @@ class MainActivity : AppCompatActivity() {
         val btnBrowse = view.findViewById<MaterialButton>(R.id.setSaveBrowse)
 
         val fpsBtns = mapOf(
-            5 to view.findViewById<MaterialButton>(R.id.setFps5),
-            10 to view.findViewById<MaterialButton>(R.id.setFps10),
             15 to view.findViewById<MaterialButton>(R.id.setFps15),
-            24 to view.findViewById<MaterialButton>(R.id.setFps24),
-            30 to view.findViewById<MaterialButton>(R.id.setFps30)
+            30 to view.findViewById<MaterialButton>(R.id.setFps30),
+            60 to view.findViewById<MaterialButton>(R.id.setFps60)
         )
         val qualBtns = mapOf(
             "low" to view.findViewById<MaterialButton>(R.id.setQualLow),
@@ -634,11 +630,9 @@ class MainActivity : AppCompatActivity() {
 
             binding.liveFpsBadge.text = "${cam.actualFps}/${cam.targetFps} FPS"
             mapOf(
-                binding.fpsBtn5 to 5,
-                binding.fpsBtn10 to 10,
                 binding.fpsBtn15 to 15,
-                binding.fpsBtn24 to 24,
-                binding.fpsBtn30 to 30
+                binding.fpsBtn30 to 30,
+                binding.fpsBtn60 to 60
             ).forEach { (btn, fpsVal) ->
                 tintBtn(btn, cam.targetFps == fpsVal)
             }
