@@ -13,8 +13,14 @@
         android:background="#0E131D"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="8dp">
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp">
+
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginEnd="8dp"
+            android:src="@drawable/ic_launcher_foreground" />
 
         <TextView
             android:layout_width="0dp"
@@ -25,42 +31,49 @@
             android:textSize="17sp"
             android:textStyle="bold" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/updateBtn"
             android:layout_width="wrap_content"
             android:layout_height="34dp"
             android:layout_marginEnd="6dp"
-            android:backgroundTint="#151C2B"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:minWidth="0dp"
-            android:paddingHorizontal="10dp"
+            android:paddingHorizontal="11dp"
             android:text="Update"
             android:textAllCaps="false"
             android:textColor="#93C5FD"
-            android:textSize="11.5sp" />
+            android:textSize="11.5sp"
+            app:backgroundTint="#151C2B"
+            app:cornerRadius="10dp" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/settingsBtn"
             android:layout_width="wrap_content"
             android:layout_height="34dp"
             android:layout_marginEnd="6dp"
-            android:backgroundTint="#151C2B"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:minWidth="0dp"
             android:paddingHorizontal="10dp"
             android:text="⚙"
             android:textAllCaps="false"
             android:textColor="#EEF3FB"
-            android:textSize="13sp" />
+            android:textSize="13sp"
+            app:backgroundTint="#151C2B"
+            app:cornerRadius="10dp" />
 
         <TextView
             android:id="@+id/statusBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="#151C2B"
-            android:paddingHorizontal="9dp"
+            android:background="@drawable/bg_pill"
+            android:paddingHorizontal="10dp"
             android:paddingVertical="4dp"
             android:text="Offline"
             android:textColor="#8B9BB4"
-            android:textSize="11.5sp" />
+            android:textSize="11sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- Tab Content Area -->
@@ -88,40 +101,46 @@
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_weight="1"
-                    android:background="#0E131D"
+                    android:background="@drawable/bg_input"
                     android:hint="Server IP:8080 or Cloud URL"
                     android:inputType="textUri"
-                    android:paddingHorizontal="10dp"
+                    android:paddingHorizontal="12dp"
                     android:singleLine="true"
                     android:textColor="#EEF3FB"
                     android:textColorHint="#64748B"
                     android:textSize="12.5sp" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/discoverBtn"
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
-                    android:layout_marginStart="5dp"
-                    android:backgroundTint="#151C2B"
+                    android:layout_marginStart="6dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:minWidth="0dp"
-                    android:paddingHorizontal="11dp"
+                    android:paddingHorizontal="12dp"
                     android:text="Find"
                     android:textAllCaps="false"
                     android:textColor="#EEF3FB"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    app:backgroundTint="#151C2B"
+                    app:cornerRadius="10dp" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/scanQrBtn"
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
-                    android:layout_marginStart="5dp"
-                    android:backgroundTint="#151C2B"
+                    android:layout_marginStart="6dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:minWidth="0dp"
-                    android:paddingHorizontal="11dp"
+                    android:paddingHorizontal="12dp"
                     android:text="QR"
                     android:textAllCaps="false"
-                    android:textColor="#EEF3FB"
-                    android:textSize="12sp" />
+                    android:textColor="#6EE7B7"
+                    android:textSize="12sp"
+                    app:backgroundTint="#151C2B"
+                    app:cornerRadius="10dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -135,9 +154,9 @@
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_weight="1"
-                    android:background="#0E131D"
+                    android:background="@drawable/bg_input"
                     android:hint="Camera Name"
-                    android:paddingHorizontal="10dp"
+                    android:paddingHorizontal="12dp"
                     android:singleLine="true"
                     android:textColor="#EEF3FB"
                     android:textColorHint="#64748B"
@@ -145,29 +164,32 @@
 
                 <EditText
                     android:id="@+id/pairingKeyInput"
-                    android:layout_width="105dp"
+                    android:layout_width="96dp"
                     android:layout_height="40dp"
-                    android:layout_marginStart="5dp"
-                    android:background="#0E131D"
-                    android:hint="Pairing Key"
-                    android:paddingHorizontal="9dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_input"
+                    android:hint="Key"
+                    android:paddingHorizontal="10dp"
                     android:singleLine="true"
                     android:textColor="#EEF3FB"
                     android:textColorHint="#64748B"
                     android:textSize="12.5sp" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/connectBtn"
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
                     android:layout_marginStart="6dp"
-                    android:backgroundTint="#3B82F6"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:paddingHorizontal="14dp"
                     android:text="Connect"
                     android:textAllCaps="false"
                     android:textColor="#FFFFFF"
-                    android:textSize="12.5sp" />
+                    android:textSize="12.5sp"
+                    app:backgroundTint="#3B82F6"
+                    app:cornerRadius="10dp" />
             </LinearLayout>
 
             <FrameLayout
@@ -187,14 +209,28 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="top|start"
                     android:layout_margin="10dp"
-                    android:background="#CC070A0F"
-                    android:paddingHorizontal="10dp"
+                    android:background="@drawable/bg_pill"
+                    android:paddingHorizontal="11dp"
                     android:paddingVertical="5dp"
                     android:text="AI: Monitoring..."
                     android:textColor="#6EE7B7"
-                    android:textSize="12sp"
+                    android:textSize="11.5sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/liveFpsBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="10dp"
+                    android:background="@drawable/bg_pill"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="5dp"
+                    android:text="0/15 FPS"
+                    android:textColor="#EEF3FB"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
             </FrameLayout>
 
             <TextView
@@ -206,36 +242,134 @@
                 android:textColor="#8B9BB4"
                 android:textSize="11.5sp" />
 
+            <!-- Quick FPS Switch Bar -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingBottom="6dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:text="FPS:"
+                    android:textColor="#8B9BB4"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/fpsBtn5"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:text="5"
+                    android:textColor="#EEF3FB"
+                    android:textSize="11.5sp"
+                    app:backgroundTint="#151C2B"
+                    app:cornerRadius="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/fpsBtn10"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:text="10"
+                    android:textColor="#EEF3FB"
+                    android:textSize="11.5sp"
+                    app:backgroundTint="#151C2B"
+                    app:cornerRadius="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/fpsBtn15"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:text="15"
+                    android:textColor="#EEF3FB"
+                    android:textSize="11.5sp"
+                    app:backgroundTint="#3B82F6"
+                    app:cornerRadius="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/fpsBtn24"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:text="24"
+                    android:textColor="#EEF3FB"
+                    android:textSize="11.5sp"
+                    app:backgroundTint="#151C2B"
+                    app:cornerRadius="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/fpsBtn30"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:text="30"
+                    android:textColor="#EEF3FB"
+                    android:textSize="11.5sp"
+                    app:backgroundTint="#151C2B"
+                    app:cornerRadius="8dp" />
+            </LinearLayout>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:paddingBottom="6dp">
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/recordBtn"
                     android:layout_width="0dp"
                     android:layout_height="42dp"
                     android:layout_weight="1"
-                    android:backgroundTint="#2563EB"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:maxLines="1"
                     android:text="● Record"
                     android:textAllCaps="false"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp" />
+                    android:textSize="13sp"
+                    app:backgroundTint="#2563EB"
+                    app:cornerRadius="10dp" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/switchBtn"
                     android:layout_width="0dp"
                     android:layout_height="42dp"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
-                    android:backgroundTint="#151C2B"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:maxLines="1"
                     android:text="Flip (Back)"
                     android:textAllCaps="false"
                     android:textColor="#EEF3FB"
-                    android:textSize="13sp" />
+                    android:textSize="13sp"
+                    app:backgroundTint="#151C2B"
+                    app:cornerRadius="10dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -243,30 +377,36 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/torchBtn"
                     android:layout_width="0dp"
                     android:layout_height="42dp"
                     android:layout_weight="1"
-                    android:backgroundTint="#151C2B"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:maxLines="1"
                     android:text="Torch: OFF"
                     android:textAllCaps="false"
                     android:textColor="#EEF3FB"
-                    android:textSize="13sp" />
+                    android:textSize="13sp"
+                    app:backgroundTint="#151C2B"
+                    app:cornerRadius="10dp" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/aiBtn"
                     android:layout_width="0dp"
                     android:layout_height="42dp"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
-                    android:backgroundTint="#151C2B"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:maxLines="1"
                     android:text="AI Detect: OFF"
                     android:textAllCaps="false"
                     android:textColor="#EEF3FB"
-                    android:textSize="13sp" />
+                    android:textSize="13sp"
+                    app:backgroundTint="#151C2B"
+                    app:cornerRadius="10dp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -283,15 +423,15 @@
                 android:layout_height="wrap_content"
                 android:background="#0E131D"
                 android:orientation="horizontal"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="6dp">
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="8dp">
 
                 <EditText
                     android:id="@+id/adminUrlInput"
                     android:layout_width="0dp"
-                    android:layout_height="36dp"
+                    android:layout_height="38dp"
                     android:layout_weight="1"
-                    android:background="#151C2B"
+                    android:background="@drawable/bg_input"
                     android:hint="http://127.0.0.1:8080/"
                     android:inputType="textUri"
                     android:paddingHorizontal="10dp"
@@ -300,44 +440,53 @@
                     android:textColorHint="#64748B"
                     android:textSize="12sp" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/adminGoBtn"
                     android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginStart="5dp"
-                    android:backgroundTint="#3B82F6"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="6dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:minWidth="0dp"
-                    android:paddingHorizontal="10dp"
+                    android:paddingHorizontal="12dp"
                     android:text="Go"
                     android:textAllCaps="false"
                     android:textColor="#FFFFFF"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    app:backgroundTint="#3B82F6"
+                    app:cornerRadius="9dp" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/adminLocalBtn"
                     android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginStart="5dp"
-                    android:backgroundTint="#151C2B"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="6dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:minWidth="0dp"
-                    android:paddingHorizontal="10dp"
+                    android:paddingHorizontal="11dp"
                     android:text="Local"
                     android:textAllCaps="false"
                     android:textColor="#EEF3FB"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    app:backgroundTint="#151C2B"
+                    app:cornerRadius="9dp" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/adminQrBtn"
                     android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginStart="5dp"
-                    android:backgroundTint="#151C2B"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="6dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:minWidth="0dp"
-                    android:paddingHorizontal="10dp"
+                    android:paddingHorizontal="11dp"
                     android:text="QR"
                     android:textAllCaps="false"
                     android:textColor="#6EE7B7"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    app:backgroundTint="#151C2B"
+                    app:cornerRadius="9dp" />
             </LinearLayout>
 
             <WebView
@@ -364,16 +513,17 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="#0E131D"
+                    android:background="@drawable/bg_card"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:padding="16dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Hub Server Status"
                         android:textColor="#8B9BB4"
-                        android:textSize="12sp" />
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/hubUrlText"
@@ -390,76 +540,99 @@
                         android:id="@+id/hubCamerasText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:paddingTop="6dp"
+                        android:paddingTop="8dp"
                         android:text="Connected Cameras: 0"
                         android:textColor="#EEF3FB"
                         android:textSize="13sp" />
                 </LinearLayout>
 
-                <EditText
-                    android:id="@+id/hubPasswordInput"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="10dp"
-                    android:background="#0E131D"
-                    android:hint="Optional Admin Password (blank = open)"
-                    android:inputType="textPassword"
-                    android:paddingHorizontal="12dp"
-                    android:singleLine="true"
-                    android:textColor="#EEF3FB"
-                    android:textColorHint="#64748B"
-                    android:textSize="13sp" />
-
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-                    <Button
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingBottom="8dp"
+                        android:text="Hub Security &amp; Controls"
+                        android:textColor="#EEF3FB"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <EditText
+                        android:id="@+id/hubPasswordInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_input"
+                        android:hint="Admin Access Token (required)"
+                        android:inputType="textPassword"
+                        android:paddingHorizontal="12dp"
+                        android:singleLine="true"
+                        android:textColor="#EEF3FB"
+                        android:textColorHint="#64748B"
+                        android:textSize="13sp" />
+
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/hubToggleBtn"
-                        android:layout_width="0dp"
-                        android:layout_height="46dp"
-                        android:layout_weight="1"
-                        android:backgroundTint="#3B82F6"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="12dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:text="Start Hub Server"
                         android:textAllCaps="false"
-                        android:textColor="#FFFFFF" />
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp"
+                        app:backgroundTint="#3B82F6"
+                        app:cornerRadius="12dp" />
 
-                    <Button
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/hubConnectLocalBtn"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="46dp"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:backgroundTint="#151C2B"
-                        android:text="Use This Phone Cam"
+                        android:layout_marginTop="8dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Connect This Phone's Camera"
                         android:textAllCaps="false"
-                        android:textColor="#6EE7B7" />
+                        android:textColor="#6EE7B7"
+                        android:textSize="13.5sp"
+                        app:backgroundTint="#151C2B"
+                        app:cornerRadius="12dp"
+                        app:strokeColor="#232F46"
+                        app:strokeWidth="1dp" />
                 </LinearLayout>
 
                 <ImageView
                     android:id="@+id/hubQrImage"
-                    android:layout_width="180dp"
-                    android:layout_height="180dp"
+                    android:layout_width="184dp"
+                    android:layout_height="184dp"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="16dp"
                     android:background="#FFFFFF"
                     android:padding="10dp"
                     android:visibility="gone" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/hubQrSwitchBtn"
                     android:layout_width="wrap_content"
-                    android:layout_height="36dp"
+                    android:layout_height="38dp"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="8dp"
-                    android:backgroundTint="#151C2B"
-                    android:text="Showing: Camera Pair QR (Tap for Admin Login QR)"
+                    android:layout_marginTop="10dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingHorizontal="14dp"
+                    android:text="Showing: Camera Pair QR (Tap for Admin QR)"
                     android:textAllCaps="false"
                     android:textColor="#93C5FD"
                     android:textSize="11.5sp"
-                    android:visibility="gone" />
+                    android:visibility="gone"
+                    app:backgroundTint="#151C2B"
+                    app:cornerRadius="999dp" />
 
                 <TextView
                     android:id="@+id/hubQrHint"
@@ -467,7 +640,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:paddingTop="8dp"
-                    android:text="Scan this QR from another phone's MCTV app to connect, or open the URL above in any browser."
+                    android:text=""
                     android:textColor="#8B9BB4"
                     android:textSize="12sp"
                     android:visibility="gone" />
@@ -479,7 +652,7 @@
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="58dp"
         android:background="#0E131D"
         app:itemIconTint="@color/bottom_nav_tint"
         app:itemTextColor="@color/bottom_nav_tint"

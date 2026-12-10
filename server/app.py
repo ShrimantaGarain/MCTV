@@ -127,7 +127,8 @@ class DeviceSession:
         self.local_http_port = 0
         self.direct_http_unreachable = False
         self.quality = "medium"
-        self.fps = 10
+        self.fps = 0
+        self.target_fps = 15
         self.smart_detect = False
         self.auto_recording = False
         self.last_major_event_at = 0.0
@@ -155,6 +156,7 @@ class DeviceSession:
             "localHttpPort": self.local_http_port,
             "quality": self.quality,
             "fps": self.fps,
+            "targetFps": self.target_fps,
             "smartDetect": self.smart_detect,
             "autoRecording": self.auto_recording,
             "connectedAt": self.connected_at,
@@ -221,6 +223,18 @@ class Hub:
         dev = self.devices.get(device_id)
         if not dev or dev.ws.closed:
             raise web.HTTPNotFound(text=json.dumps({"error": "Device not connected"}), content_type="application/json")
+
+        if command == "set_fps":
+            fps_val = max(5, min(30, int((params or {}).get("fps", 15))))
+            dev.target_fps = fps_val
+            await dev.ws.send_str(json.dumps({
+                "type": "command",
+                "requestId": uuid.uuid4().hex[:12],
+                "command": "set_fps",
+                "params": {"fps": fps_val},
+            }))
+            await self.broadcast_devices()
+            return {"ok": True, "fps": fps_val}
 
         if command == "set_quality":
             q = str((params or {}).get("quality", "medium")).lower()
@@ -332,6 +346,8 @@ async def handle_ws_device(request: web.Request) -> web.WebSocketResponse:
                     session.storage_total = int(data.get("storageTotal", 0))
                     session.local_http_port = int(data.get("localHttpPort", 0))
                     session.quality = str(data.get("quality") or "medium")
+                    session.fps = int(data.get("fps", 0))
+                    session.target_fps = int(data.get("targetFps", 15))
                     session.smart_detect = bool(data.get("smartDetect", False))
                     hub.devices[device_id] = session
                     log.info("Device registered: %s (%s) from %s", session.name, session.platform, remote_ip)
@@ -354,6 +370,7 @@ async def handle_ws_device(request: web.Request) -> web.WebSocketResponse:
                         ("localHttpPort", "local_http_port", int),
                         ("quality", "quality", str),
                         ("fps", "fps", int),
+                        ("targetFps", "target_fps", int),
                         ("smartDetect", "smart_detect", bool),
                     ]:
                         if field in data and data[field] is not None:

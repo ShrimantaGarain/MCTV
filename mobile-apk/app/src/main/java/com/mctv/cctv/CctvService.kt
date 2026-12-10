@@ -26,6 +26,9 @@ import android.os.StatFs
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Base64
+import android.util.Size
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.Dispatchers
 import androidx.camera.core.Camera
@@ -120,7 +123,16 @@ class CctvService : LifecycleService() {
     var onStateChanged: (() -> Unit)? = null
 
     private var lastFrameSentMs = 0L
-    private val frameIntervalMs = 150L // ~6.6 FPS (reduces phone heat)
+    @Volatile
+    var targetFps = 15
+        private set
+    @Volatile
+    var actualFps = 0
+        private set
+    private var fpsCount = 0
+    private var fpsWindowStartMs = 0L
+    private val frameIntervalMs: Long
+        get() = (1000L / targetFps.coerceIn(5, 30))
     private var segmentDurationMs = 10 * 60 * 1000L // 10-minute CCTV segments
     private val retentionMs = 3L * 24 * 60 * 60 * 1000L // Auto-delete after 3 days
     private val minFreeBytes = 1_500_000_000L // Keep >= 1.5 GB free on 20 GB phones
@@ -130,7 +142,7 @@ class CctvService : LifecycleService() {
     private var currentPfd: ParcelFileDescriptor? = null
     private var finalizeDeferred: kotlinx.coroutines.CompletableDeferred<Unit>? = null
     private var segmentJob: kotlinx.coroutines.Job? = null
-    private var saveMode = "app_private" // "app_private", "public_movies", "sd_card", "custom_tree"
+    private var saveMode = "public_movies" // "public_movies", "app_private", "sd_card", "custom_tree"
     private var saveTreeUri: String? = null
     var qualityMode = "low" // "low", "medium", "high"
         private set
@@ -154,7 +166,9 @@ class CctvService : LifecycleService() {
             while (isActive) {
                 checkThermalProtection()
                 if (isConnected) sendTelemetry()
-                delay(5000)
+                else actualFps = 0
+                onStateChanged?.invoke()
+                delay(2000)
             }
         }
     }
@@ -209,9 +223,10 @@ class CctvService : LifecycleService() {
 
     fun reloadSettings() {
         val prefs = getSharedPreferences("mctv", Context.MODE_PRIVATE)
-        saveMode = prefs.getString("save_mode", "app_private") ?: "app_private"
+        saveMode = prefs.getString("save_mode", "public_movies") ?: "public_movies"
         saveTreeUri = prefs.getString("save_tree_uri", null)
         qualityMode = prefs.getString("quality", "low") ?: "low"
+        targetFps = prefs.getInt("target_fps", 15).coerceIn(5, 30)
         val chunkMin = prefs.getInt("chunk_minutes", 10).coerceIn(1, 60)
         segmentDurationMs = chunkMin * 60 * 1000L
 
@@ -222,6 +237,18 @@ class CctvService : LifecycleService() {
             dirs.firstOrNull() ?: filesDir
         }
         recordingsDir = File(baseMovies, "MCTV").apply { mkdirs() }
+        try {
+            @Suppress("DEPRECATION")
+            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "MCTV").mkdirs()
+        } catch (_: Exception) {}
+        onStateChanged?.invoke()
+    }
+
+    fun setTargetFps(fps: Int) {
+        val clamped = fps.coerceIn(5, 30)
+        targetFps = clamped
+        getSharedPreferences("mctv", Context.MODE_PRIVATE).edit().putInt("target_fps", clamped).apply()
+        sendTelemetry()
         onStateChanged?.invoke()
     }
 
@@ -246,9 +273,9 @@ class CctvService : LifecycleService() {
                 val doc = saveTreeUri?.let { DocumentFile.fromTreeUri(this, Uri.parse(it)) }
                 "Folder: ${doc?.name ?: "Custom"}"
             }
-            "public_movies" -> "Gallery (Movies/MCTV)"
-            "sd_card" -> "SD Card (MCTV)"
-            else -> "App Folder (Movies/MCTV)"
+            "public_movies" -> "Internal/Movies/MCTV"
+            "sd_card" -> "SD Card/MCTV"
+            else -> "App Folder/MCTV"
         }
     }
 
@@ -323,22 +350,40 @@ class CctvService : LifecycleService() {
             }
             preview = previewUseCase
 
+            val analysisRes = ResolutionSelector.Builder()
+                .setResolutionStrategy(
+                    ResolutionStrategy(
+                        Size(640, 480),
+                        ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
+                    )
+                )
+                .build()
             val analysis = ImageAnalysis.Builder()
+                .setResolutionSelector(analysisRes)
                 .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build().apply {
                     setAnalyzer(cameraExecutor) { image ->
                         val now = System.currentTimeMillis()
-                        if (isConnected && now - lastFrameSentMs >= frameIntervalMs) {
+                        val ws = webSocket
+                        if (isConnected && ws != null && ws.queueSize() <= 512 * 1024L && now - lastFrameSentMs >= frameIntervalMs) {
                             lastFrameSentMs = now
                             val (maxW, jpegQ) = when (qualityMode) {
-                                "high" -> 960 to 82
-                                "medium" -> 640 to 70
-                                else -> 480 to 58
+                                "high" -> 854 to 78
+                                "medium" -> 640 to 68
+                                else -> 480 to 56
                             }
                             val jpeg = imageToJpeg(image, jpegQ, maxW)
                             if (jpeg != null) {
-                                webSocket?.send(jpeg.toByteString())
+                                ws.send(jpeg.toByteString())
+                                if (fpsWindowStartMs == 0L) fpsWindowStartMs = now
+                                fpsCount++
+                                val elapsed = now - fpsWindowStartMs
+                                if (elapsed >= 1000L) {
+                                    actualFps = ((fpsCount * 1000L) / elapsed).toInt()
+                                    fpsCount = 0
+                                    fpsWindowStartMs = now
+                                }
                             }
                         }
                         image.close()
@@ -514,7 +559,41 @@ class CctvService : LifecycleService() {
             }
         }
 
-        // 3. If phone free space drops below 1.5 GB, delete oldest clips until >= 2.0 GB free
+        // 3. Auto-delete MediaStore Movies/MCTV clips older than 3 days
+        val msUris = mutableListOf<android.net.Uri>()
+        try {
+            val proj = arrayOf(
+                MediaStore.Video.Media._ID,
+                MediaStore.Video.Media.DISPLAY_NAME,
+                MediaStore.Video.Media.DATE_MODIFIED
+            )
+            val sel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) "${MediaStore.Video.Media.RELATIVE_PATH} LIKE ?" else null
+            val selArgs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) arrayOf("%MCTV%") else null
+            contentResolver.query(
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                proj,
+                sel,
+                selArgs,
+                "${MediaStore.Video.Media.DATE_MODIFIED} ASC"
+            )?.use { c ->
+                val idIdx = c.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
+                val nameIdx = c.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME)
+                val modIdx = c.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_MODIFIED)
+                while (c.moveToNext()) {
+                    val name = c.getString(nameIdx) ?: continue
+                    if (name == currentRecordingName) continue
+                    val uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, c.getLong(idIdx))
+                    val modMs = c.getLong(modIdx) * 1000L
+                    if (modMs > 0 && now - modMs > retentionMs) {
+                        try { contentResolver.delete(uri, null, null) } catch (_: Exception) {}
+                    } else {
+                        msUris.add(uri)
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+
+        // 4. If phone free space drops below 1.5 GB, delete oldest clips until >= 2.0 GB free
         var (freeBytes, _) = getStorageStats()
         if (freeBytes < minFreeBytes) {
             for (f in files) {
@@ -525,6 +604,11 @@ class CctvService : LifecycleService() {
             for (d in customDocs) {
                 if (freeBytes >= targetFreeBytes) break
                 d.delete()
+                freeBytes = getStorageStats().first
+            }
+            for (uri in msUris) {
+                if (freeBytes >= targetFreeBytes) break
+                try { contentResolver.delete(uri, null, null) } catch (_: Exception) {}
                 freeBytes = getStorageStats().first
             }
         }
@@ -626,6 +710,8 @@ class CctvService : LifecycleService() {
             put("storageFree", free)
             put("storageTotal", total)
             put("quality", qualityMode)
+            put("fps", actualFps)
+            put("targetFps", targetFps)
             put("smartDetect", smartDetect)
         }
         webSocket?.send(json.toString())
@@ -645,6 +731,8 @@ class CctvService : LifecycleService() {
             put("storageFree", free)
             put("storageTotal", total)
             put("quality", qualityMode)
+            put("fps", actualFps)
+            put("targetFps", targetFps)
             put("smartDetect", smartDetect)
         }
         webSocket?.send(json.toString())
@@ -675,6 +763,10 @@ class CctvService : LifecycleService() {
                     "set_quality" -> {
                         val q = params?.optString("quality", "medium") ?: "medium"
                         setQuality(q)
+                    }
+                    "set_fps" -> {
+                        val f = params?.optInt("fps", 15) ?: 15
+                        setTargetFps(f)
                     }
                     "set_smart_detect" -> {
                         smartDetect = params?.optBoolean("enabled", !smartDetect) ?: !smartDetect

@@ -31,7 +31,8 @@ class DeviceSession(
     var storageFree: Long = 0L
     var storageTotal: Long = 0L
     var quality: String = "medium"
-    var fps: Int = 10
+    var fps: Int = 0
+    var targetFps: Int = 15
     var smartDetect: Boolean = false
     var autoRecording: Boolean = false
     var lastMajorEventAt: Long = 0L
@@ -60,6 +61,7 @@ class DeviceSession(
         put("storageTotal", storageTotal)
         put("quality", quality)
         put("fps", fps)
+        put("targetFps", targetFps)
         put("smartDetect", smartDetect)
         put("autoRecording", autoRecording)
         put("connectedAt", connectedAt)
@@ -161,6 +163,19 @@ class MctvHub(val httpPort: Int = 8080) {
     ): JSONObject {
         val dev = devices[deviceId] ?: return JSONObject().put("error", "Device not found")
         if (!dev.online) return JSONObject().put("error", "Device offline")
+
+        if (command == "set_fps") {
+            val fpsVal = params.optInt("fps", 15).coerceIn(5, 30)
+            dev.targetFps = fpsVal
+            dev.ws.send(Frame.Text(JSONObject().apply {
+                put("type", "command")
+                put("requestId", UUID.randomUUID().toString().take(12))
+                put("command", "set_fps")
+                put("params", JSONObject().put("fps", fpsVal))
+            }.toString()))
+            broadcastDevices()
+            return JSONObject().put("ok", true).put("fps", fpsVal)
+        }
 
         if (command == "set_quality") {
             val q = params.optString("quality", "medium").lowercase()

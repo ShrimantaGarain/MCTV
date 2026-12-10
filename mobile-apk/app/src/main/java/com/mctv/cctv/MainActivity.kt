@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
@@ -31,6 +32,8 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import com.mctv.cctv.databinding.ActivityMainBinding
@@ -227,6 +230,19 @@ class MainActivity : AppCompatActivity() {
         binding.torchBtn.setOnClickListener { cctvService?.toggleTorch() }
         binding.aiBtn.setOnClickListener { cctvService?.toggleSmartDetect() }
         binding.settingsBtn.setOnClickListener { openSettingsDialog() }
+
+        mapOf(
+            binding.fpsBtn5 to 5,
+            binding.fpsBtn10 to 10,
+            binding.fpsBtn15 to 15,
+            binding.fpsBtn24 to 24,
+            binding.fpsBtn30 to 30
+        ).forEach { (btn, fpsVal) ->
+            btn.setOnClickListener {
+                cctvService?.setTargetFps(fpsVal)
+                Toast.makeText(this, "FPS set to $fpsVal", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -380,101 +396,112 @@ class MainActivity : AppCompatActivity() {
         handleDeepLink(intent)
     }
 
+    private fun tintBtn(btn: MaterialButton, active: Boolean, activeColor: Int = 0xFF3B82F6.toInt(), idleColor: Int = 0xFF151C2B.toInt()) {
+        btn.backgroundTintList = ColorStateList.valueOf(if (active) activeColor else idleColor)
+    }
+
     private fun openSettingsDialog() {
         val prefs = getSharedPreferences("mctv", Context.MODE_PRIVATE)
-        val options = arrayOf(
-            "Pick Any Folder on Phone (Browse...)",
-            "App Folder (Android/data/.../Movies/MCTV)",
-            "Phone Gallery (Movies/MCTV)",
-            "Video & Stream Quality (Low / Med / High)",
-            "Chunk Duration (1m / 5m / 10m / 30m)",
-            "Screen Orientation (Auto / Landscape / Portrait)"
+        val sheet = BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.dialog_settings, null)
+        sheet.setContentView(view)
+
+        val saveSummary = view.findViewById<android.widget.TextView>(R.id.setSaveSummary)
+        val btnPub = view.findViewById<MaterialButton>(R.id.setSavePublic)
+        val btnApp = view.findViewById<MaterialButton>(R.id.setSaveApp)
+        val btnBrowse = view.findViewById<MaterialButton>(R.id.setSaveBrowse)
+
+        val fpsBtns = mapOf(
+            5 to view.findViewById<MaterialButton>(R.id.setFps5),
+            10 to view.findViewById<MaterialButton>(R.id.setFps10),
+            15 to view.findViewById<MaterialButton>(R.id.setFps15),
+            24 to view.findViewById<MaterialButton>(R.id.setFps24),
+            30 to view.findViewById<MaterialButton>(R.id.setFps30)
+        )
+        val qualBtns = mapOf(
+            "low" to view.findViewById<MaterialButton>(R.id.setQualLow),
+            "medium" to view.findViewById<MaterialButton>(R.id.setQualMed),
+            "high" to view.findViewById<MaterialButton>(R.id.setQualHigh)
+        )
+        val chunkBtns = mapOf(
+            1 to view.findViewById<MaterialButton>(R.id.setChunk1),
+            5 to view.findViewById<MaterialButton>(R.id.setChunk5),
+            10 to view.findViewById<MaterialButton>(R.id.setChunk10),
+            30 to view.findViewById<MaterialButton>(R.id.setChunk30)
+        )
+        val oriBtns = mapOf(
+            "auto" to view.findViewById<MaterialButton>(R.id.setOriAuto),
+            "landscape" to view.findViewById<MaterialButton>(R.id.setOriLand),
+            "portrait" to view.findViewById<MaterialButton>(R.id.setOriPort)
         )
 
-        AlertDialog.Builder(this)
-            .setTitle("MCTV Settings (${cctvService?.getSaveLocationLabel() ?: ""})")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> folderPickerLauncher.launch(null)
-                    1 -> {
-                        prefs.edit().putString("save_mode", "app_private").apply()
-                        cctvService?.reloadSettings()
-                        refreshUi()
-                        Toast.makeText(this, "Using App Folder", Toast.LENGTH_SHORT).show()
-                    }
-                    2 -> {
-                        prefs.edit().putString("save_mode", "public_movies").apply()
-                        cctvService?.reloadSettings()
-                        refreshUi()
-                        Toast.makeText(this, "Using Phone Gallery (Movies/MCTV)", Toast.LENGTH_SHORT).show()
-                    }
-                    3 -> openQualityDialog()
-                    4 -> openChunkSizeDialog()
-                    5 -> openOrientationDialog()
-                }
+        fun refreshSheet() {
+            val mode = prefs.getString("save_mode", "public_movies") ?: "public_movies"
+            saveSummary.text = cctvService?.getSaveLocationLabel() ?: "Internal/Movies/MCTV"
+            tintBtn(btnPub, mode == "public_movies")
+            tintBtn(btnApp, mode == "app_private")
+            tintBtn(btnBrowse, mode == "custom_tree")
+
+            val curFps = cctvService?.targetFps ?: prefs.getInt("target_fps", 15)
+            fpsBtns.forEach { (f, b) -> tintBtn(b, f == curFps) }
+
+            val curQ = cctvService?.qualityMode ?: (prefs.getString("quality", "low") ?: "low")
+            qualBtns.forEach { (q, b) -> tintBtn(b, q == curQ) }
+
+            val curChunk = prefs.getInt("chunk_minutes", 10)
+            chunkBtns.forEach { (m, b) -> tintBtn(b, m == curChunk) }
+
+            val curOri = prefs.getString("orientation", "auto") ?: "auto"
+            oriBtns.forEach { (o, b) -> tintBtn(b, o == curOri) }
+        }
+
+        btnPub.setOnClickListener {
+            prefs.edit().putString("save_mode", "public_movies").apply()
+            cctvService?.reloadSettings()
+            refreshSheet()
+            refreshUi()
+        }
+        btnApp.setOnClickListener {
+            prefs.edit().putString("save_mode", "app_private").apply()
+            cctvService?.reloadSettings()
+            refreshSheet()
+            refreshUi()
+        }
+        btnBrowse.setOnClickListener {
+            sheet.dismiss()
+            folderPickerLauncher.launch(null)
+        }
+
+        fpsBtns.forEach { (f, b) ->
+            b.setOnClickListener {
+                cctvService?.setTargetFps(f)
+                refreshSheet()
             }
-            .setNegativeButton("Close", null)
-            .show()
-    }
-
-    private fun openQualityDialog() {
-        val prefs = getSharedPreferences("mctv", Context.MODE_PRIVATE)
-        val keys = arrayOf("low", "medium", "high")
-        val labels = arrayOf(
-            "Low (480p • 400kbps • 3-Day Loop on 20GB)",
-            "Medium (720p • 1.5Mbps)",
-            "High (1080p • 3.5Mbps)"
-        )
-        val cur = prefs.getString("quality", "low") ?: "low"
-        var idx = keys.indexOf(cur).coerceAtLeast(0)
-
-        AlertDialog.Builder(this)
-            .setTitle("Video & Stream Quality")
-            .setSingleChoiceItems(labels, idx) { _, which -> idx = which }
-            .setPositiveButton("Apply") { _, _ ->
-                cctvService?.setQuality(keys[idx])
-                Toast.makeText(this, "Quality: ${keys[idx].uppercase()}", Toast.LENGTH_SHORT).show()
+        }
+        qualBtns.forEach { (q, b) ->
+            b.setOnClickListener {
+                cctvService?.setQuality(q)
+                refreshSheet()
             }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun openOrientationDialog() {
-        val prefs = getSharedPreferences("mctv", Context.MODE_PRIVATE)
-        val keys = arrayOf("auto", "landscape", "portrait")
-        val labels = arrayOf("Auto (Follow Phone Tilt)", "Landscape (Horizontal)", "Portrait (Vertical)")
-        val cur = prefs.getString("orientation", "auto") ?: "auto"
-        var idx = keys.indexOf(cur).coerceAtLeast(0)
-
-        AlertDialog.Builder(this)
-            .setTitle("Camera Screen Mode")
-            .setSingleChoiceItems(labels, idx) { _, which -> idx = which }
-            .setPositiveButton("Apply") { _, _ ->
-                prefs.edit().putString("orientation", keys[idx]).apply()
-                applySavedOrientation(keys[idx])
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun openChunkSizeDialog() {
-        val prefs = getSharedPreferences("mctv", Context.MODE_PRIVATE)
-        val mins = intArrayOf(1, 5, 10, 30)
-        val labels = arrayOf("1 minute", "5 minutes", "10 minutes (Default)", "30 minutes")
-        val cur = prefs.getInt("chunk_minutes", 10)
-        var idx = mins.indexOf(cur).let { if (it >= 0) it else 2 }
-
-        AlertDialog.Builder(this)
-            .setTitle("Recording Chunk Duration")
-            .setSingleChoiceItems(labels, idx) { _, which -> idx = which }
-            .setPositiveButton("Save") { _, _ ->
-                prefs.edit().putInt("chunk_minutes", mins[idx]).apply()
+        }
+        chunkBtns.forEach { (m, b) ->
+            b.setOnClickListener {
+                prefs.edit().putInt("chunk_minutes", m).apply()
                 cctvService?.reloadSettings()
+                refreshSheet()
                 refreshUi()
-                Toast.makeText(this, "Chunk size: ${labels[idx]}", Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+        }
+        oriBtns.forEach { (o, b) ->
+            b.setOnClickListener {
+                prefs.edit().putString("orientation", o).apply()
+                applySavedOrientation(o)
+                refreshSheet()
+            }
+        }
+
+        refreshSheet()
+        sheet.show()
     }
 
     private fun applySavedOrientation(mode: String) {
@@ -596,13 +623,25 @@ class MainActivity : AppCompatActivity() {
 
         if (cam != null) {
             binding.connectBtn.text = if (cam.isConnected) "Disconnect" else "Connect"
-            binding.connectBtn.setBackgroundColor(if (cam.isConnected) 0xFFEF4444.toInt() else 0xFF3B82F6.toInt())
+            tintBtn(binding.connectBtn, cam.isConnected, 0xFFEF4444.toInt(), 0xFF3B82F6.toInt())
             binding.recordBtn.text = if (cam.isRecording) "■ Stop Rec" else "● Record"
-            binding.recordBtn.setBackgroundColor(if (cam.isRecording) 0xFFEF4444.toInt() else 0xFF2563EB.toInt())
+            tintBtn(binding.recordBtn, cam.isRecording, 0xFFEF4444.toInt(), 0xFF2563EB.toInt())
             binding.switchBtn.text = if (cam.useBackCamera) "Flip (Back)" else "Flip (Front)"
             binding.torchBtn.text = if (cam.torchOn) "Torch: ON" else "Torch: OFF"
+            tintBtn(binding.torchBtn, cam.torchOn, 0xFFF59E0B.toInt(), 0xFF151C2B.toInt())
             binding.aiBtn.text = if (cam.smartDetect) "AI Detect: ON" else "AI Detect: OFF"
-            binding.aiBtn.setBackgroundColor(if (cam.smartDetect) 0xFF10B981.toInt() else 0xFF151C2B.toInt())
+            tintBtn(binding.aiBtn, cam.smartDetect, 0xFF10B981.toInt(), 0xFF151C2B.toInt())
+
+            binding.liveFpsBadge.text = "${cam.actualFps}/${cam.targetFps} FPS"
+            mapOf(
+                binding.fpsBtn5 to 5,
+                binding.fpsBtn10 to 10,
+                binding.fpsBtn15 to 15,
+                binding.fpsBtn24 to 24,
+                binding.fpsBtn30 to 30
+            ).forEach { (btn, fpsVal) ->
+                tintBtn(btn, cam.targetFps == fpsVal)
+            }
 
             if (cam.thermalPaused) {
                 binding.aiOverlayText.visibility = View.VISIBLE
@@ -643,7 +682,7 @@ class MainActivity : AppCompatActivity() {
 
         if (srv != null) {
             binding.hubToggleBtn.text = if (hubRunning) "Stop Hub Server" else "Start Hub Server"
-            binding.hubToggleBtn.setBackgroundColor(if (hubRunning) 0xFFEF4444.toInt() else 0xFF3B82F6.toInt())
+            tintBtn(binding.hubToggleBtn, hubRunning, 0xFFEF4444.toInt(), 0xFF3B82F6.toInt())
             val onlineCount = srv.hub.devices.values.count { it.online }
             binding.hubCamerasText.text = "Connected Cameras: $onlineCount"
 

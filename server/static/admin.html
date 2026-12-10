@@ -763,6 +763,7 @@
           toggle_torch: 'Toggled flashlight',
           set_smart_detect: params.enabled ? 'AI Detection ON' : 'AI Detection OFF',
           set_quality: 'Quality: ' + (params.quality || '').toUpperCase(),
+          set_fps: 'FPS set to ' + params.fps,
           disconnect: 'Camera disconnected'
         };
         if (labels[command]) showToast(labels[command]);
@@ -972,7 +973,7 @@
               </div>
             </div>
             <div class="device-meta">
-              <div>${escapeHtml(d.remoteIp)} • Bat: ${d.battery >= 0 ? d.battery + '%' : 'N/A'}${fmtTemp(d.batteryTemp)}</div>
+              <div>${escapeHtml(d.remoteIp)} • ${d.fps || 0}/${d.targetFps || 15} FPS • Bat: ${d.battery >= 0 ? d.battery + '%' : 'N/A'}${fmtTemp(d.batteryTemp)}</div>
               <div>Free: ${d.storageTotal > 0 ? fmtBytes(d.storageFree) + ' / ' + fmtBytes(d.storageTotal) : 'N/A'}</div>
               ${d.storageTotal > 0 ? `<div class="bar-bg"><div class="bar-fill" style="width:${usedPct}%"></div></div>` : ''}
             </div>
@@ -995,12 +996,17 @@
         const scale = (tr.rot === 90 || tr.rot === 270) ? (tr.fit ? 1.33 : 1.78) : 1;
         const rotStyle = tr.rot ? `transform: rotate(${tr.rot}deg) scale(${scale});` : '';
         const qLabel = d.quality === 'high' ? '1080p' : (d.quality === 'low' ? '480p' : '720p');
+        const liveFps = d.fps || 0;
+        const targetFps = d.targetFps || 15;
         const elapsed = d.isRecording && recStartTimes.has(d.deviceId) ? ' ' + fmtElapsed(Date.now() - recStartTimes.get(d.deviceId)) : '';
         const moreOpen = openMoreMenus.has(d.deviceId);
+        const fpsButtons = [5, 10, 15, 24, 30].map(f =>
+          `<button class="${targetFps === f ? 'primary' : ''}" style="padding:4px 8px;font-size:11px" onclick="sendCmd('${d.deviceId}', 'set_fps', {fps: ${f}})">${f}</button>`
+        ).join('');
         return `
           <div class="cam-tile ${selectedDeviceId === d.deviceId ? 'focused' : ''}" data-id="${d.deviceId}">
             <div class="cam-stage ${tr.portrait ? 'portrait' : ''}" id="stage-${d.deviceId}">
-              <img id="img-${d.deviceId}" class="${tr.fit ? 'fit' : ''}" src="${imgUrl}" style="display:${(!d.thermalPaused && imgUrl) ? 'block' : 'none'};${rotStyle}" alt="${escapeHtml(d.name)}" />
+              <img id="img-${d.deviceId}" class="${tr.fit ? 'fit' : ''}" decoding="async" src="${imgUrl}" style="display:${(!d.thermalPaused && imgUrl) ? 'block' : 'none'};${rotStyle}" alt="${escapeHtml(d.name)}" />
               <div class="cam-placeholder" id="ph-${d.deviceId}" style="display:${(!d.thermalPaused && imgUrl) ? 'none' : 'block'}">${d.thermalPaused ? `🛑 Thermal Protection Active (${d.batteryTemp.toFixed(1)}°C)<br/>Camera OFF until cooled down.` : `Connecting video stream from ${escapeHtml(d.name)}...`}</div>
               <div class="hud-top">
                 <div class="hud-pill">
@@ -1009,7 +1015,7 @@
                   ${d.smartDetect ? '<span class="badge ai">AI</span>' : ''}
                 </div>
                 <div class="hud-right">
-                  <div class="hud-pill">${qLabel}${d.battery >= 0 ? ' • ' + d.battery + '% 🔋' : ''}${fmtTemp(d.batteryTemp)}</div>
+                  <div class="hud-pill">${liveFps} FPS • ${qLabel}${d.battery >= 0 ? ' • ' + d.battery + '% 🔋' : ''}${fmtTemp(d.batteryTemp)}</div>
                   <button class="fs-btn" title="Fullscreen" onclick="toggleFullscreen('${d.deviceId}')">⛶</button>
                 </div>
               </div>
@@ -1030,6 +1036,13 @@
                   <button onclick="openStorageVault('${d.deviceId}')">📁 Vault</button>
                   <button onclick="toggleMore('${d.deviceId}')">⋯</button>
                 </div>
+              </div>
+              <div class="controls-row" style="padding-top:2px">
+                <div class="btn-group" style="gap:4px">
+                  <span style="font-size:11px;color:var(--muted);margin-right:2px">FPS:</span>
+                  ${fpsButtons}
+                </div>
+                <span style="font-size:11px;color:var(--muted)">Live: <strong style="color:var(--text)">${liveFps}</strong>/${targetFps}</span>
               </div>
               <div class="more-row ${moreOpen ? 'open' : ''}" id="more-${d.deviceId}">
                 <div class="btn-group">
@@ -1057,6 +1070,29 @@
         if (el) el.textContent = 'REC ' + fmtElapsed(Date.now() - start);
       });
     }, 1000);
+
+    const pendingFrames = new Map();
+    let rafScheduled = false;
+
+    function flushFrames() {
+      rafScheduled = false;
+      pendingFrames.forEach((jpegBytes, deviceId) => {
+        const jpegBlob = new Blob([jpegBytes], { type: 'image/jpeg' });
+        const oldUrl = frameUrls.get(deviceId);
+        const newUrl = URL.createObjectURL(jpegBlob);
+        frameUrls.set(deviceId, newUrl);
+        if (oldUrl) URL.revokeObjectURL(oldUrl);
+
+        const img = document.getElementById('img-' + deviceId);
+        const ph = document.getElementById('ph-' + deviceId);
+        if (img) {
+          img.src = newUrl;
+          img.style.display = 'block';
+        }
+        if (ph) ph.style.display = 'none';
+      });
+      pendingFrames.clear();
+    }
 
     function connectWs() {
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -1090,19 +1126,11 @@
           const buf = new Uint8Array(ev.data);
           const idLen = buf[0];
           const deviceId = new TextDecoder().decode(buf.subarray(1, 1 + idLen));
-          const jpegBlob = new Blob([buf.subarray(1 + idLen)], { type: 'image/jpeg' });
-          const oldUrl = frameUrls.get(deviceId);
-          const newUrl = URL.createObjectURL(jpegBlob);
-          frameUrls.set(deviceId, newUrl);
-          if (oldUrl) URL.revokeObjectURL(oldUrl);
-
-          const img = document.getElementById('img-' + deviceId);
-          const ph = document.getElementById('ph-' + deviceId);
-          if (img) {
-            img.src = newUrl;
-            img.style.display = 'block';
+          pendingFrames.set(deviceId, buf.subarray(1 + idLen));
+          if (!rafScheduled) {
+            rafScheduled = true;
+            requestAnimationFrame(flushFrames);
           }
-          if (ph) ph.style.display = 'none';
         }
       };
     }

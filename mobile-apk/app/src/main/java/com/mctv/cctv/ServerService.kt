@@ -428,6 +428,8 @@ class ServerService : LifecycleService() {
                                                 storageFree = data.optLong("storageFree", 0L)
                                                 storageTotal = data.optLong("storageTotal", 0L)
                                                 quality = data.optString("quality", "medium")
+                                                fps = data.optInt("fps", 0)
+                                                targetFps = data.optInt("targetFps", 15)
                                                 smartDetect = data.optBoolean("smartDetect", false)
                                             }
                                             hub.devices[devId] = dev
@@ -451,6 +453,8 @@ class ServerService : LifecycleService() {
                                                 if (data.has("storageFree")) s.storageFree = data.optLong("storageFree", s.storageFree)
                                                 if (data.has("storageTotal")) s.storageTotal = data.optLong("storageTotal", s.storageTotal)
                                                 if (data.has("quality")) s.quality = data.optString("quality", s.quality)
+                                                if (data.has("fps")) s.fps = data.optInt("fps", s.fps)
+                                                if (data.has("targetFps")) s.targetFps = data.optInt("targetFps", s.targetFps)
                                                 if (data.has("smartDetect")) s.smartDetect = data.optBoolean("smartDetect", s.smartDetect)
                                                 hub.broadcastDevices()
                                             }
