@@ -13,6 +13,8 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Matrix
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Binder
@@ -106,6 +108,13 @@ class CctvService : LifecycleService() {
         private set
     var lastAiSummary = ""
         private set
+    var thermalPaused = false
+        private set
+    private var wasRecordingBeforeThermal = false
+    private var lastWarnToneMs = 0L
+    private val overheatWarnC = 45.0
+    private val thermalCutoffC = 90.0
+    private val thermalResumeC = 75.0
     private var manualDisconnect = false
 
     var onStateChanged: (() -> Unit)? = null
@@ -143,6 +152,7 @@ class CctvService : LifecycleService() {
         }
         lifecycleScope.launch {
             while (isActive) {
+                checkThermalProtection()
                 if (isConnected) sendTelemetry()
                 delay(5000)
             }
@@ -270,6 +280,7 @@ class CctvService : LifecycleService() {
     }
 
     private fun bindCameraUseCases() {
+        if (thermalPaused) return
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
             cameraProvider = future.get()
@@ -520,6 +531,51 @@ class CctvService : LifecycleService() {
         return stat.availableBytes to stat.totalBytes
     }
 
+    private fun checkThermalProtection() {
+        val temp = getBatteryTempC()
+        if (temp <= 0.0) return
+        val now = System.currentTimeMillis()
+
+        if (temp >= overheatWarnC && now - lastWarnToneMs >= 15_000L) {
+            lastWarnToneMs = now
+            try {
+                val tg = ToneGenerator(AudioManager.STREAM_ALARM, 90)
+                tg.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 600)
+                lifecycleScope.launch {
+                    delay(800)
+                    try { tg.release() } catch (_: Exception) {}
+                }
+            } catch (_: Exception) {}
+        }
+
+        if (!thermalPaused && temp >= thermalCutoffC) {
+            thermalPaused = true
+            wasRecordingBeforeThermal = isRecording
+            if (isRecording) stopRecordingInternal()
+            torchOn = false
+            ContextCompat.getMainExecutor(this).execute {
+                try { cameraProvider?.unbindAll() } catch (_: Exception) {}
+                camera = null
+            }
+            updateNotification("THERMAL OFF (${String.format("%.1f", temp)}°C) — Cooling")
+            if (isConnected) sendTelemetry()
+            onStateChanged?.invoke()
+        } else if (thermalPaused && temp <= thermalResumeC) {
+            thermalPaused = false
+            bindCameraUseCases()
+            updateNotification(if (isConnected) "Streaming to $serverHostPort" else "MCTV Camera Ready")
+            if (wasRecordingBeforeThermal) {
+                wasRecordingBeforeThermal = false
+                lifecycleScope.launch {
+                    delay(1200)
+                    if (!thermalPaused && !isRecording) startNewSegment()
+                }
+            }
+            if (isConnected) sendTelemetry()
+            onStateChanged?.invoke()
+        }
+    }
+
     private fun getBatteryPct(): Int {
         val bm = getSystemService(BATTERY_SERVICE) as BatteryManager
         return bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
@@ -544,6 +600,7 @@ class CctvService : LifecycleService() {
             put("torchOn", torchOn)
             put("battery", getBatteryPct())
             put("batteryTemp", getBatteryTempC())
+            put("thermalPaused", thermalPaused)
             put("storageFree", free)
             put("storageTotal", total)
             put("quality", qualityMode)
@@ -562,6 +619,7 @@ class CctvService : LifecycleService() {
             put("torchOn", torchOn)
             put("battery", getBatteryPct())
             put("batteryTemp", getBatteryTempC())
+            put("thermalPaused", thermalPaused)
             put("storageFree", free)
             put("storageTotal", total)
             put("quality", qualityMode)

@@ -604,7 +604,11 @@ class MainActivity : AppCompatActivity() {
             binding.aiBtn.text = if (cam.smartDetect) "AI Detect: ON" else "AI Detect: OFF"
             binding.aiBtn.setBackgroundColor(if (cam.smartDetect) 0xFF10B981.toInt() else 0xFF151C2B.toInt())
 
-            if (cam.smartDetect) {
+            if (cam.thermalPaused) {
+                binding.aiOverlayText.visibility = View.VISIBLE
+                binding.aiOverlayText.text = "🛑 THERMAL SHUTDOWN (≥90°C) — Camera OFF"
+                binding.aiOverlayText.setTextColor(0xFFFCA5A5.toInt())
+            } else if (cam.smartDetect) {
                 binding.aiOverlayText.visibility = View.VISIBLE
                 if (cam.lastAiSummary.isNotEmpty()) {
                     binding.aiOverlayText.text = "Detected: ${cam.lastAiSummary}"

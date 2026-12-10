@@ -27,6 +27,7 @@ class DeviceSession(
     var torchOn: Boolean = false
     var battery: Int = -1
     var batteryTemp: Double = -1.0
+    var thermalPaused: Boolean = false
     var storageFree: Long = 0L
     var storageTotal: Long = 0L
     var quality: String = "medium"
@@ -54,6 +55,7 @@ class DeviceSession(
         put("torchOn", torchOn)
         put("battery", battery)
         put("batteryTemp", batteryTemp)
+        put("thermalPaused", thermalPaused)
         put("storageFree", storageFree)
         put("storageTotal", storageTotal)
         put("quality", quality)

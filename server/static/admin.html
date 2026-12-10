@@ -451,6 +451,7 @@
         <button id="g-2" onclick="setGrid('cols-2')">2×2</button>
         <button id="g-3" onclick="setGrid('cols-3')">3×3</button>
       </div>
+      <button id="muteAlarmBtn" onclick="toggleAlarmMute()">🔔 Alarm</button>
       <button onclick="openEventsModal()">🤖 Events (<span id="evCount">0</span>)</button>
       <button class="primary" onclick="openPairModal()">+ Connect</button>
     </div>
@@ -472,6 +473,7 @@
     </aside>
 
     <main>
+      <div id="thermalBanner" style="display:none;background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fecaca;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;align-items:center;justify-content:space-between;gap:10px"></div>
       <div class="grid" id="camGrid"></div>
       <div class="empty-state" id="emptyState">
         <h3 style="color:var(--text)">No Cameras Connected</h3>
@@ -575,7 +577,46 @@
     let activeVaultDeviceId = null;
     let ws = null;
     let gridMode = localStorage.getItem('mctv_grid') || 'auto';
+    let alarmMuted = false;
+    let lastAlarmMs = 0;
+    let audioCtx = null;
     const frameUrls = new Map();
+
+    function playOverheatTone() {
+      if (alarmMuted) return;
+      const now = Date.now();
+      if (now - lastAlarmMs < 6000) return;
+      lastAlarmMs = now;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        [0, 0.22].forEach((offset, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = idx === 0 ? 880 : 1174;
+          gain.gain.setValueAtTime(0.18, audioCtx.currentTime + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + offset + 0.18);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(audioCtx.currentTime + offset);
+          osc.stop(audioCtx.currentTime + offset + 0.19);
+        });
+      } catch {}
+    }
+
+    function toggleAlarmMute() {
+      alarmMuted = !alarmMuted;
+      const btn = document.getElementById('muteAlarmBtn');
+      btn.textContent = alarmMuted ? '🔇 Muted' : '🔔 Alarm';
+      if (!alarmMuted) {
+        lastAlarmMs = 0;
+        const hot = devices.some(d => d.online && (d.thermalPaused || (d.batteryTemp >= 45)));
+        if (hot) playOverheatTone();
+      }
+    }
     const recStartTimes = new Map();
     const openMoreMenus = new Set();
     const camTransforms = JSON.parse(localStorage.getItem('mctv_transforms') || '{}');
@@ -881,6 +922,20 @@
       document.getElementById('statRec').textContent = recCount;
       document.getElementById('statAi').textContent = aiCount;
 
+      const hotDevices = onlineDevices.filter(d => d.thermalPaused || (d.batteryTemp !== undefined && d.batteryTemp >= 45));
+      const banner = document.getElementById('thermalBanner');
+      if (hotDevices.length) {
+        banner.style.display = 'flex';
+        banner.innerHTML = '<span>🔥 ' + hotDevices.map(d =>
+          d.thermalPaused
+            ? `${escapeHtml(d.name)}: THERMAL SHUTDOWN (${d.batteryTemp.toFixed(1)}°C) — Camera OFF`
+            : `${escapeHtml(d.name)} is overheating (${d.batteryTemp.toFixed(1)}°C)`
+        ).join('  |  ') + '</span>';
+        playOverheatTone();
+      } else {
+        banner.style.display = 'none';
+      }
+
       devices.forEach(d => {
         if (d.isRecording) {
           if (d.recordingStartedAt && d.recordingStartedAt > 0) {
@@ -945,11 +1000,11 @@
         return `
           <div class="cam-tile ${selectedDeviceId === d.deviceId ? 'focused' : ''}" data-id="${d.deviceId}">
             <div class="cam-stage ${tr.portrait ? 'portrait' : ''}" id="stage-${d.deviceId}">
-              <img id="img-${d.deviceId}" class="${tr.fit ? 'fit' : ''}" src="${imgUrl}" style="display:${imgUrl ? 'block' : 'none'};${rotStyle}" alt="${escapeHtml(d.name)}" />
-              <div class="cam-placeholder" id="ph-${d.deviceId}" style="display:${imgUrl ? 'none' : 'block'}">Connecting video stream from ${escapeHtml(d.name)}...</div>
+              <img id="img-${d.deviceId}" class="${tr.fit ? 'fit' : ''}" src="${imgUrl}" style="display:${(!d.thermalPaused && imgUrl) ? 'block' : 'none'};${rotStyle}" alt="${escapeHtml(d.name)}" />
+              <div class="cam-placeholder" id="ph-${d.deviceId}" style="display:${(!d.thermalPaused && imgUrl) ? 'none' : 'block'}">${d.thermalPaused ? `🛑 Thermal Protection Active (${d.batteryTemp.toFixed(1)}°C)<br/>Camera OFF until cooled down.` : `Connecting video stream from ${escapeHtml(d.name)}...`}</div>
               <div class="hud-top">
                 <div class="hud-pill">
-                  ${d.isRecording ? `<span class="rec-dot"></span> <span id="rec-timer-${d.deviceId}">REC${elapsed}</span>` : '<span style="color:var(--green)">●</span> LIVE'}
+                  ${d.thermalPaused ? '<span style="color:#f87171">🛑 THERMAL OFF</span>' : (d.isRecording ? `<span class="rec-dot"></span> <span id="rec-timer-${d.deviceId}">REC${elapsed}</span>` : '<span style="color:var(--green)">●</span> LIVE')}
                   <span>• ${escapeHtml(d.name)}</span>
                   ${d.smartDetect ? '<span class="badge ai">AI</span>' : ''}
                 </div>

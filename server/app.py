@@ -121,6 +121,7 @@ class DeviceSession:
         self.torch_on = False
         self.battery = -1
         self.battery_temp = -1.0
+        self.thermal_paused = False
         self.storage_free = 0
         self.storage_total = 0
         self.local_http_port = 0
@@ -148,6 +149,7 @@ class DeviceSession:
             "torchOn": self.torch_on,
             "battery": self.battery,
             "batteryTemp": self.battery_temp,
+            "thermalPaused": self.thermal_paused,
             "storageFree": self.storage_free,
             "storageTotal": self.storage_total,
             "localHttpPort": self.local_http_port,
@@ -325,6 +327,7 @@ async def handle_ws_device(request: web.Request) -> web.WebSocketResponse:
                     session.torch_on = bool(data.get("torchOn", False))
                     session.battery = int(data.get("battery", -1))
                     session.battery_temp = float(data.get("batteryTemp", -1.0))
+                    session.thermal_paused = bool(data.get("thermalPaused", False))
                     session.storage_free = int(data.get("storageFree", 0))
                     session.storage_total = int(data.get("storageTotal", 0))
                     session.local_http_port = int(data.get("localHttpPort", 0))
@@ -345,6 +348,7 @@ async def handle_ws_device(request: web.Request) -> web.WebSocketResponse:
                         ("torchOn", "torch_on", bool),
                         ("battery", "battery", int),
                         ("batteryTemp", "battery_temp", float),
+                        ("thermalPaused", "thermal_paused", bool),
                         ("storageFree", "storage_free", int),
                         ("storageTotal", "storage_total", int),
                         ("localHttpPort", "local_http_port", int),
