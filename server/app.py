@@ -117,8 +117,10 @@ class DeviceSession:
         self.platform = "unknown"
         self.camera_facing = "back"
         self.is_recording = False
+        self.recording_started_at = 0.0
         self.torch_on = False
         self.battery = -1
+        self.battery_temp = -1.0
         self.storage_free = 0
         self.storage_total = 0
         self.local_http_port = 0
@@ -142,8 +144,10 @@ class DeviceSession:
             "remoteIp": self.remote_ip,
             "cameraFacing": self.camera_facing,
             "isRecording": self.is_recording,
+            "recordingStartedAt": int(self.recording_started_at * 1000) if self.is_recording and self.recording_started_at > 0 else 0,
             "torchOn": self.torch_on,
             "battery": self.battery,
+            "batteryTemp": self.battery_temp,
             "storageFree": self.storage_free,
             "storageTotal": self.storage_total,
             "localHttpPort": self.local_http_port,
@@ -316,8 +320,11 @@ async def handle_ws_device(request: web.Request) -> web.WebSocketResponse:
                     session.platform = str(data.get("platform") or "unknown")
                     session.camera_facing = str(data.get("cameraFacing") or "back")
                     session.is_recording = bool(data.get("isRecording", False))
+                    if session.is_recording:
+                        session.recording_started_at = time.time()
                     session.torch_on = bool(data.get("torchOn", False))
                     session.battery = int(data.get("battery", -1))
+                    session.battery_temp = float(data.get("batteryTemp", -1.0))
                     session.storage_free = int(data.get("storageFree", 0))
                     session.storage_total = int(data.get("storageTotal", 0))
                     session.local_http_port = int(data.get("localHttpPort", 0))
@@ -330,12 +337,14 @@ async def handle_ws_device(request: web.Request) -> web.WebSocketResponse:
 
                 elif mtype == "telemetry" and session:
                     session.last_seen = time.time()
+                    was_rec = session.is_recording
                     for field, attr, cast in [
                         ("name", "name", str),
                         ("cameraFacing", "camera_facing", str),
                         ("isRecording", "is_recording", bool),
                         ("torchOn", "torch_on", bool),
                         ("battery", "battery", int),
+                        ("batteryTemp", "battery_temp", float),
                         ("storageFree", "storage_free", int),
                         ("storageTotal", "storage_total", int),
                         ("localHttpPort", "local_http_port", int),
@@ -345,6 +354,10 @@ async def handle_ws_device(request: web.Request) -> web.WebSocketResponse:
                     ]:
                         if field in data and data[field] is not None:
                             setattr(session, attr, cast(data[field]))
+                    if session.is_recording and not was_rec:
+                        session.recording_started_at = time.time()
+                    elif not session.is_recording:
+                        session.recording_started_at = 0.0
                     await hub.broadcast_devices()
 
                 elif mtype == "recordings_list" and session:

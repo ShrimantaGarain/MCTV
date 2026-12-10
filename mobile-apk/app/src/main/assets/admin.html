@@ -554,6 +554,13 @@
         </div>
       </div>
       <div class="modal-body">
+        <div id="eventLightbox" style="display:none;flex-direction:column;gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <button onclick="closeEventLightbox()">← Back to Events</button>
+            <span id="lightboxMeta" style="font-size:12.5px;color:var(--muted)"></span>
+          </div>
+          <img id="lightboxImg" src="" alt="Event Preview" style="width:100%;max-height:65vh;object-fit:contain;background:#000;border-radius:10px;border:1px solid var(--border)" />
+        </div>
         <div class="events-grid" id="eventsGrid"></div>
       </div>
     </div>
@@ -803,8 +810,24 @@
     }
 
     function openEventsModal() {
+      closeEventLightbox();
       loadEvents();
       document.getElementById('eventsModal').classList.add('open');
+    }
+
+    function openEventLightbox(evId) {
+      const ev = aiEvents.find(e => e.id === evId);
+      if (!ev) return;
+      document.getElementById('lightboxImg').src = ev.imageUrl;
+      document.getElementById('lightboxMeta').textContent = `${ev.deviceName} • ${ev.summary} • ${new Date(ev.timestamp).toLocaleString()}`;
+      document.getElementById('eventsGrid').style.display = 'none';
+      document.getElementById('eventLightbox').style.display = 'flex';
+    }
+
+    function closeEventLightbox() {
+      document.getElementById('eventLightbox').style.display = 'none';
+      document.getElementById('eventsGrid').style.display = 'grid';
+      document.getElementById('lightboxImg').removeAttribute('src');
     }
 
     async function clearEvents() {
@@ -832,7 +855,7 @@
         return;
       }
       grid.innerHTML = filtered.map(ev => `
-        <div class="event-card" onclick="window.open('${ev.imageUrl}', '_blank')">
+        <div class="event-card" onclick="openEventLightbox('${escapeHtml(ev.id)}')">
           <img src="${ev.imageUrl}" alt="AI Snapshot" loading="lazy" />
           <div class="event-body">
             <div class="label">${escapeHtml(ev.summary)}</div>
@@ -859,9 +882,22 @@
       document.getElementById('statAi').textContent = aiCount;
 
       devices.forEach(d => {
-        if (d.isRecording && !recStartTimes.has(d.deviceId)) recStartTimes.set(d.deviceId, Date.now());
-        if (!d.isRecording) recStartTimes.delete(d.deviceId);
+        if (d.isRecording) {
+          if (d.recordingStartedAt && d.recordingStartedAt > 0) {
+            recStartTimes.set(d.deviceId, d.recordingStartedAt);
+          } else if (!recStartTimes.has(d.deviceId)) {
+            recStartTimes.set(d.deviceId, Date.now());
+          }
+        } else {
+          recStartTimes.delete(d.deviceId);
+        }
       });
+
+      const fmtTemp = (t) => {
+        if (t === undefined || t === null || t < 0) return '';
+        const col = t >= 44 ? '#f87171' : (t >= 40 ? '#fbbf24' : '#8b9bb4');
+        return ` <span style="color:${col};font-weight:600">• ${t.toFixed(1)}°C</span>`;
+      };
 
       const listEl = document.getElementById('deviceList');
       listEl.innerHTML = devices.map(d => {
@@ -881,7 +917,7 @@
               </div>
             </div>
             <div class="device-meta">
-              <div>${escapeHtml(d.remoteIp)} • Bat: ${d.battery >= 0 ? d.battery + '%' : 'N/A'}</div>
+              <div>${escapeHtml(d.remoteIp)} • Bat: ${d.battery >= 0 ? d.battery + '%' : 'N/A'}${fmtTemp(d.batteryTemp)}</div>
               <div>Free: ${d.storageTotal > 0 ? fmtBytes(d.storageFree) + ' / ' + fmtBytes(d.storageTotal) : 'N/A'}</div>
               ${d.storageTotal > 0 ? `<div class="bar-bg"><div class="bar-fill" style="width:${usedPct}%"></div></div>` : ''}
             </div>
@@ -918,7 +954,7 @@
                   ${d.smartDetect ? '<span class="badge ai">AI</span>' : ''}
                 </div>
                 <div class="hud-right">
-                  <div class="hud-pill">${qLabel}${d.battery >= 0 ? ' • ' + d.battery + '% 🔋' : ''}</div>
+                  <div class="hud-pill">${qLabel}${d.battery >= 0 ? ' • ' + d.battery + '% 🔋' : ''}${fmtTemp(d.batteryTemp)}</div>
                   <button class="fs-btn" title="Fullscreen" onclick="toggleFullscreen('${d.deviceId}')">⛶</button>
                 </div>
               </div>

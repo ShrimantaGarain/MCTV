@@ -420,8 +420,10 @@ class ServerService : LifecycleService() {
                                                 platform = data.optString("platform", "unknown")
                                                 cameraFacing = data.optString("cameraFacing", "back")
                                                 isRecording = data.optBoolean("isRecording", false)
+                                                if (isRecording) recordingStartedAt = System.currentTimeMillis()
                                                 torchOn = data.optBoolean("torchOn", false)
                                                 battery = data.optInt("battery", -1)
+                                                batteryTemp = data.optDouble("batteryTemp", -1.0)
                                                 storageFree = data.optLong("storageFree", 0L)
                                                 storageTotal = data.optLong("storageTotal", 0L)
                                                 quality = data.optString("quality", "medium")
@@ -435,11 +437,15 @@ class ServerService : LifecycleService() {
                                         "telemetry" -> {
                                             session?.let { s ->
                                                 s.lastSeen = System.currentTimeMillis() / 1000L
+                                                val wasRec = s.isRecording
                                                 if (data.has("name")) s.name = data.optString("name", s.name)
                                                 if (data.has("cameraFacing")) s.cameraFacing = data.optString("cameraFacing", s.cameraFacing)
                                                 if (data.has("isRecording")) s.isRecording = data.optBoolean("isRecording", s.isRecording)
+                                                if (s.isRecording && !wasRec) s.recordingStartedAt = System.currentTimeMillis()
+                                                else if (!s.isRecording) s.recordingStartedAt = 0L
                                                 if (data.has("torchOn")) s.torchOn = data.optBoolean("torchOn", s.torchOn)
                                                 if (data.has("battery")) s.battery = data.optInt("battery", s.battery)
+                                                if (data.has("batteryTemp")) s.batteryTemp = data.optDouble("batteryTemp", s.batteryTemp)
                                                 if (data.has("storageFree")) s.storageFree = data.optLong("storageFree", s.storageFree)
                                                 if (data.has("storageTotal")) s.storageTotal = data.optLong("storageTotal", s.storageTotal)
                                                 if (data.has("quality")) s.quality = data.optString("quality", s.quality)

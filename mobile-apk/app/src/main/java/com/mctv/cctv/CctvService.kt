@@ -9,6 +9,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Matrix
@@ -110,7 +111,7 @@ class CctvService : LifecycleService() {
     var onStateChanged: (() -> Unit)? = null
 
     private var lastFrameSentMs = 0L
-    private val frameIntervalMs = 110L // ~9 FPS
+    private val frameIntervalMs = 150L // ~6.6 FPS (reduces phone heat)
     private var segmentDurationMs = 10 * 60 * 1000L // 10-minute CCTV segments
     private val retentionMs = 3L * 24 * 60 * 60 * 1000L // Auto-delete after 3 days
     private val minFreeBytes = 1_500_000_000L // Keep >= 1.5 GB free on 20 GB phones
@@ -524,6 +525,12 @@ class CctvService : LifecycleService() {
         return bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
     }
 
+    private fun getBatteryTempC(): Double {
+        val intent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val tenths = intent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1) ?: -1
+        return if (tenths > 0) tenths / 10.0 else -1.0
+    }
+
     private fun sendRegister() {
         val (free, total) = getStorageStats()
         val json = JSONObject().apply {
@@ -536,6 +543,7 @@ class CctvService : LifecycleService() {
             put("isRecording", isRecording)
             put("torchOn", torchOn)
             put("battery", getBatteryPct())
+            put("batteryTemp", getBatteryTempC())
             put("storageFree", free)
             put("storageTotal", total)
             put("quality", qualityMode)
@@ -553,6 +561,7 @@ class CctvService : LifecycleService() {
             put("isRecording", isRecording)
             put("torchOn", torchOn)
             put("battery", getBatteryPct())
+            put("batteryTemp", getBatteryTempC())
             put("storageFree", free)
             put("storageTotal", total)
             put("quality", qualityMode)

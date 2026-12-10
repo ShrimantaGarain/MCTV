@@ -23,8 +23,10 @@ class DeviceSession(
     var platform: String = "unknown"
     var cameraFacing: String = "back"
     var isRecording: Boolean = false
+    var recordingStartedAt: Long = 0L
     var torchOn: Boolean = false
     var battery: Int = -1
+    var batteryTemp: Double = -1.0
     var storageFree: Long = 0L
     var storageTotal: Long = 0L
     var quality: String = "medium"
@@ -48,8 +50,10 @@ class DeviceSession(
         put("remoteIp", remoteIp)
         put("cameraFacing", cameraFacing)
         put("isRecording", isRecording)
+        put("recordingStartedAt", if (isRecording && recordingStartedAt > 0L) recordingStartedAt else 0L)
         put("torchOn", torchOn)
         put("battery", battery)
+        put("batteryTemp", batteryTemp)
         put("storageFree", storageFree)
         put("storageTotal", storageTotal)
         put("quality", quality)
