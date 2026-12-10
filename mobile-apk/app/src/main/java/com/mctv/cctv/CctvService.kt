@@ -141,7 +141,7 @@ class CctvService : LifecycleService() {
         reloadSettings()
 
         createNotificationChannel()
-        startForeground(101, buildNotification("MCTV Camera Ready"))
+        startForeground(101, buildNotification("Standby — Camera OFF"))
 
         lifecycleScope.launch {
             while (isActive) {
@@ -173,7 +173,11 @@ class CctvService : LifecycleService() {
 
     fun attachPreview(view: PreviewView) {
         previewView = view
-        bindCameraUseCases()
+        if (isConnected && !thermalPaused) {
+            bindCameraUseCases()
+        } else {
+            unbindCamera()
+        }
     }
 
     fun connect(hostPort: String, name: String, key: String = "") {
@@ -182,16 +186,25 @@ class CctvService : LifecycleService() {
         pairingKey = key.trim()
         if (name.isNotBlank()) deviceName = name.trim()
         openWebSocket()
-        bindCameraUseCases()
     }
 
     fun disconnect() {
         manualDisconnect = true
         isConnected = false
+        if (isRecording) stopRecordingInternal()
+        unbindCamera()
         webSocket?.close(1000, "User disconnected")
         webSocket = null
-        updateNotification("MCTV Camera Disconnected")
+        updateNotification("Standby — Camera OFF")
         onStateChanged?.invoke()
+    }
+
+    private fun unbindCamera() {
+        torchOn = false
+        ContextCompat.getMainExecutor(this).execute {
+            try { cameraProvider?.unbindAll() } catch (_: Exception) {}
+            camera = null
+        }
     }
 
     fun reloadSettings() {
@@ -255,6 +268,9 @@ class CctvService : LifecycleService() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 isConnected = true
                 sendRegister()
+                ContextCompat.getMainExecutor(this@CctvService).execute {
+                    bindCameraUseCases()
+                }
                 updateNotification("Streaming to $serverHostPort")
                 onStateChanged?.invoke()
             }
@@ -265,11 +281,21 @@ class CctvService : LifecycleService() {
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 isConnected = false
+                if (!isRecording || manualDisconnect) {
+                    if (isRecording) stopRecordingInternal()
+                    unbindCamera()
+                }
+                updateNotification("Standby — Camera OFF")
                 onStateChanged?.invoke()
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 isConnected = false
+                if (!isRecording || manualDisconnect) {
+                    if (isRecording) stopRecordingInternal()
+                    unbindCamera()
+                }
+                updateNotification("Disconnected — Camera OFF")
                 onStateChanged?.invoke()
                 lifecycleScope.launch {
                     delay(3000)
@@ -280,7 +306,7 @@ class CctvService : LifecycleService() {
     }
 
     private fun bindCameraUseCases() {
-        if (thermalPaused) return
+        if (!isConnected || thermalPaused) return
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
             cameraProvider = future.get()
@@ -552,11 +578,7 @@ class CctvService : LifecycleService() {
             thermalPaused = true
             wasRecordingBeforeThermal = isRecording
             if (isRecording) stopRecordingInternal()
-            torchOn = false
-            ContextCompat.getMainExecutor(this).execute {
-                try { cameraProvider?.unbindAll() } catch (_: Exception) {}
-                camera = null
-            }
+            unbindCamera()
             updateNotification("THERMAL OFF (${String.format("%.1f", temp)}°C) — Cooling")
             if (isConnected) sendTelemetry()
             onStateChanged?.invoke()

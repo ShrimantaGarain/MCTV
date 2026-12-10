@@ -608,6 +608,10 @@ class MainActivity : AppCompatActivity() {
                 binding.aiOverlayText.visibility = View.VISIBLE
                 binding.aiOverlayText.text = "🛑 THERMAL SHUTDOWN (≥90°C) — Camera OFF"
                 binding.aiOverlayText.setTextColor(0xFFFCA5A5.toInt())
+            } else if (!cam.isConnected) {
+                binding.aiOverlayText.visibility = View.VISIBLE
+                binding.aiOverlayText.text = "🔋 Camera OFF (Standby) — Connect to start"
+                binding.aiOverlayText.setTextColor(0xFF93C5FD.toInt())
             } else if (cam.smartDetect) {
                 binding.aiOverlayText.visibility = View.VISIBLE
                 if (cam.lastAiSummary.isNotEmpty()) {
